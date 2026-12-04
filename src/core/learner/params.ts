@@ -32,3 +32,10 @@ export const ASSISTED_RUNG_MIN = 2;
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
+
+/** Policy (Fase 3, informe 4 + informe 7 §4.3) — all (H). */
+export const HIGH_CONFIDENCE = 75;
+export const LOW_CONFIDENCE = 50;
+export const OVERLOAD_RUN = 2;
+export const FADE_RUN = 3;
+export const DUE_OPEN_MAX = 3;
