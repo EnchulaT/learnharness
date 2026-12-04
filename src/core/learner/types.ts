@@ -1,0 +1,41 @@
+/** LH2 learner engine — shared types (pure, no IO). */
+
+export const KC_KINDS = ["recall", "recognize_when", "execute", "explain", "compose"] as const;
+export type KcKind = (typeof KC_KINDS)[number];
+
+/** A knowledge component: the unit of measurement. Proposed by the agent, held by the app. */
+export interface KcTag {
+	id: string;
+	label: string;
+	kind: KcKind;
+}
+
+export type ObservationSource = "quiz" | "probe" | "recall" | "explain" | "problem";
+export type PracticeMode = "recall" | "discrimination" | "composition";
+
+/** One graded attempt, projected from a saved chat. */
+export interface Observation {
+	ts: number;
+	sessionId: string;
+	sessionKind: "teaching" | "practice";
+	kcId: string;
+	kcLabel?: string;
+	kcKind?: KcKind;
+	source: ObservationSource;
+	correct: boolean;
+	dontKnow: boolean;
+	assisted: boolean;
+	confidence?: number;
+	mode?: PracticeMode;
+	errorType?: string;
+	quoteVerified?: boolean;
+	noNet?: boolean;
+}
+
+export const UNTAGGED_PREFIX = "untagged:";
+
+/** The learner's own corrections, persisted apart from the chats. */
+export interface LearnerOverrides {
+	resetAt?: number;
+	kcs?: Record<string, { label?: string; kind?: KcKind }>;
+}

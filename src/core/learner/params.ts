@@ -1,0 +1,34 @@
+/**
+ * LH2 learner-engine thresholds. Every value here is an engineering
+ * heuristic (H) chosen from the audited research synthesis
+ * (investigación/informes): named so it can be tuned, never presented to
+ * the learner as evidence.
+ */
+
+/** A retrieval counts as delayed when the KC was first seen at least this long before, in another session. */
+export const DELAY_MIN_HOURS = 20;
+/** Successive relearning: unaided delayed successes in this many distinct sessions → N2 "retained". */
+export const N2_SESSIONS = 3;
+/** Unaided transfer successes (discrimination/composition practice) needed for N3. */
+export const N3_TRANSFERS = 2;
+/** Support level a new KC starts at (0 = full worked example … 3 = no hints). */
+export const SUPPORT_START = 1;
+/** Consecutive results that move the support level one step. */
+export const SUPPORT_STEP_RUN = 2;
+/** First review interval, and the growth factor per successful delayed session. */
+export const FIRST_INTERVAL_DAYS = 1;
+export const INTERVAL_GROWTH = 2.5;
+/** Retention horizon the schedule aims for; the interval is capped at a fraction of it (Cepeda 2008). */
+export const HORIZON_DAYS = 30;
+export const MAX_INTERVAL_FRACTION = 0.3;
+/** Due reviews opened at the start of a session at most. */
+export const WARMUP_MAX = 3;
+/** KCs listed in the agent's learner-record block at most. */
+export const CONTEXT_MAX_KCS = 40;
+/** Confidence judgments needed before calibration is shown. */
+export const CALIBRATION_MIN = 20;
+/** Practice hint rung from which a solve counts as assisted (R2 names the candidate class). */
+export const ASSISTED_RUNG_MIN = 2;
+
+export const HOUR_MS = 3_600_000;
+export const DAY_MS = 24 * HOUR_MS;
