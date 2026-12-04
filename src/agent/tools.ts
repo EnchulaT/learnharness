@@ -1,4 +1,5 @@
 import { Type } from "typebox";
+import { recordGradeTool } from "./tools/record-grade.ts";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { invalidInputResult, questionResult, serverExecute } from "./tool-execute.ts";
 import {
@@ -343,6 +344,8 @@ export function createProberTools(
 				withoutMechanics(enabled),
 			),
 			...done,
+			// LH2: the learner record's grading channel — always on (not a toggle).
+			record_grade: recordGradeTool(ctx),
 		});
 }
 
@@ -459,6 +462,8 @@ export function createTeacherTools(
 			// The learner-image display twin of read (issue #363): teacher
 			// only, always on — it shows the learner their own file.
 			show_image: createShowImageTool(ctx),
+			// LH2: the learner record's grading channel — always on.
+			record_grade: recordGradeTool(ctx),
 			...planTools(ctx),
 			...jobTools({ chatId: ctx.chatId, jobStore: ctx.jobStore, spawn: ctx.spawn, searchAvailable: ctx.searchAvailable }),
 		},

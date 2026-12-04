@@ -237,6 +237,21 @@ export function quizCueProblems(input: {
 // tool-call boundary in execute — TypeBox carries the structure to the
 // model, the problems function carries the refinements.
 //
+/** LH2 learner engine: the knowledge component a graded question measures.
+ *  Optional so old records and plugins stay valid; the doctrine asks for it. */
+export const kcField = Type.Optional(
+	Type.Object(
+		{
+			id: Type.String({ description: "Stable slug for the skill, e.g. \"chain-rule-execute\". Reuse an id from the learner record when this is the same skill." }),
+			label: Type.String({ description: "Short human name of the skill, in the learner's language." }),
+			kind: Type.Union([Type.Literal("recall"), Type.Literal("recognize_when"), Type.Literal("execute"), Type.Literal("explain"), Type.Literal("compose")], {
+				description: "recall = remember a fact; recognize_when = know when it applies; execute = carry out a procedure; explain = say why; compose = combine skills.",
+			}),
+		},
+		{ description: "The knowledge component this question measures — the unit the learner record tracks across sessions." },
+	),
+);
+
 // Argument-order ruling (owner, 2026-09-25): the explanation is REASONING,
 // and reasoning happens BEFORE the answer is chosen — models emit tool
 // args in schema order, so explanation sits immediately BEFORE correctAnswer.
@@ -274,7 +289,7 @@ export const quizInputBase = Type.Object({
 	}),
 	details: Type.Optional(
 		Type.String({ description: "Optional extra context or instructions shown under the question." }),
-	),
+	),	kc: kcField,
 });
 
 // The TEACH-side quiz object: the shared base + the plan-position field
@@ -397,7 +412,7 @@ export const explainInputBase = Type.Object({
 	}),
 	details: Type.Optional(
 		Type.String({ description: "Optional extra context or instructions shown under the question." }),
-	),
+	),	kc: kcField,
 });
 
 /** The TEACH-side explain object: base + the plan-position field (same

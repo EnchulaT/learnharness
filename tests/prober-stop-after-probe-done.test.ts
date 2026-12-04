@@ -80,7 +80,7 @@ const PROBE_QUESTION = {
 	question: "What happens to the secant slope as h approaches 0?",
 	options: [
 		{ label: "Approaches tangent slope", value: "a" },
-		{ label: "Always zero", value: "b" },
+		{ label: "Stays at zero slope", value: "b" },
 	],
 	correctAnswer: "a",
 	explanation: "The limit of the difference quotient is the tangent slope.",
@@ -213,7 +213,7 @@ describe("issue #461: prober stops cleanly after probe_done", () => {
 								question: "What happens as h approaches 0?",
 								options: [
 									{ label: "Secant approaches tangent", value: "a" },
-									{ label: "Zero", value: "b" },
+									{ label: "Secant turns vertical", value: "b" },
 								],
 								correctAnswer: "a",
 								explanation: "The secant slope converges to the tangent slope.",

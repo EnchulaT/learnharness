@@ -1,5 +1,6 @@
 /** The native common practice pose fields, shared unchanged by plugin poses. */
 import { Type } from "typebox";
+import { kcField } from "./question-core.ts";
 
 export const practiceProblemInputSchema = Type.Object({
 	statement: Type.String({
@@ -19,6 +20,7 @@ export const practiceProblemInputSchema = Type.Object({
 				"Names are normalized to ids at the seam; an unknown proposition is rejected.",
 		}),
 	),
+	kc: kcField,
 	modelSolution: Type.String({
 		description: "REQUIRED — the full solution, moves in order, committed BEFORE the learner sees the problem. This IS the reveal — conclude shows it verbatim; never re-author it.",
 	}),
