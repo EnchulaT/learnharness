@@ -1,5 +1,17 @@
 # The theory of learning and teaching
 
+## LH2 amendments (2026-12-04)
+
+*This fork amends the owner theory below where audited research contradicts it. Sources: `../investigación/informes/` (seven research branches plus a primary-source audit). The original text is kept unchanged below for reference; where they conflict, these amendments win.*
+
+1. **The terminal condition is not "feels obviously true."** Feeling of learning and actual learning can diverge (Deslauriers et al. 2019, PNAS: active learning +0.46 SD on tests, −0.56 SD on felt learning). "Learned" means retrieved without help in later, spaced sessions; "usable" means applied to problems that do not name the idea (transfer). In-session success is performance, not learning (Soderstrom & Bjork 2015).
+2. **Derivation-first is the method for content with a why, not for everything.** Facts and conventions are stated and retrieved; procedures follow worked example → completion → problem (worked examples in math g≈0.48, Barbieri et al. 2023). Attempting before instruction (productive failure) helps conceptual knowledge, not procedural (Sinha & Kapur 2021).
+3. **Support follows prior knowledge, asymmetrically.** More guidance helps novices (d≈0.51) and slightly hurts advanced learners (d≈−0.43) (Tetzlaff et al. 2025); when unsure, give more support and fade it.
+4. **One check per step becomes a cadence that fades** with demonstrated unaided success and returns after a miss.
+5. **Produce before choosing.** Cued recall is the default check (Rowland 2014: cued recall g≈0.61 vs free recall and recognition ≈0.29). Multiple choice only for diagnosing named misconceptions, and only items without surface cues (Papenberg et al. 2017: 97 % correct on longest-option items under classic MC).
+6. **Short units, each ending in an action** (segmenting principle; exact word counts are heuristics).
+7. **Close each session with mixed retrieval and confidence before feedback**; confirmation of learning belongs to later sessions.
+
 *(Owner theory, formulated 2026-09-24. This document is the canonical theory layer — the system prompts are a compression of it. Scope: the theory itself, and what it demands of the implementation. Not an implementation spec.)*
 
 ## 1. Two knowledge states
