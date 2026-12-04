@@ -4,7 +4,7 @@
  * each session a FROZEN learner-record block.
  */
 import { stores } from "./stores.ts";
-import { learnerOverridesStore } from "../store/learner.ts";
+import { graderTrustStore, learnerOverridesStore } from "../store/learner.ts";
 import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
 import { observationsFromChat } from "../core/learner/observations.ts";
 import { deriveLearnerState, type LearnerState } from "../core/learner/state.ts";
@@ -18,6 +18,8 @@ export interface LearnerPorts {
 	getChat(id: string): ChatRecord | null;
 	readOverrides(): LearnerOverrides;
 	writeOverrides(overrides: LearnerOverrides): void;
+	/** "provider/model" ids that failed the grader capability check. */
+	lowTrustGraders?(): ReadonlySet<string>;
 	now(): number;
 }
 
@@ -44,7 +46,7 @@ export function createLearnerService(ports: LearnerPorts) {
 	}
 
 	function state(): LearnerState {
-		return deriveLearnerState(observations(), ports.now(), ports.readOverrides());
+		return deriveLearnerState(observations(), ports.now(), ports.readOverrides(), { lowTrustGraders: ports.lowTrustGraders?.() });
 	}
 
 	return {
@@ -65,7 +67,7 @@ export function createLearnerService(ports: LearnerPorts) {
 		turnNoteFor(chatId: string): string | undefined {
 			const all = observations();
 			const session = all.filter((o) => o.sessionId === chatId).sort((a, b) => a.ts - b.ts);
-			const r = recommend(deriveLearnerState(all, ports.now(), ports.readOverrides()), session, ports.now());
+			const r = recommend(deriveLearnerState(all, ports.now(), ports.readOverrides(), { lowTrustGraders: ports.lowTrustGraders?.() }), session, ports.now());
 			return r ? renderRecommendation(r) : undefined;
 		},
 		updateOverrides(patch: LearnerOverrides): LearnerOverrides {
@@ -85,5 +87,6 @@ export const learner: LearnerService = createLearnerService({
 	getChat: (id) => stores.chatStore.getChat(id),
 	readOverrides: () => learnerOverridesStore.read(),
 	writeOverrides: (o) => learnerOverridesStore.write(o),
+	lowTrustGraders: () => new Set(Object.entries(graderTrustStore.read()).filter(([, e]) => e.lowTrust).map(([id]) => id)),
 	now: () => Date.now(),
 });

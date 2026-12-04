@@ -30,6 +30,10 @@ export interface Observation {
 	errorType?: string;
 	quoteVerified?: boolean;
 	noNet?: boolean;
+	/** record_grade only: "provider/model" of the grading assistant message. */
+	grader?: string;
+	/** Set by deriveLearnerState when the grader failed the capability check. */
+	lowTrust?: boolean;
 }
 
 export const UNTAGGED_PREFIX = "untagged:";

@@ -1,4 +1,4 @@
-import { learner } from "@/src/server";
+import { graderCheckDeps, learner } from "@/src/server";
 
 /** LH2 learner engine: the derived learner state (GET), or the full
  *  record as a download (GET ?export=1) — observations, overrides, state. */
@@ -10,5 +10,5 @@ export async function GET(req: Request) {
 			headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="learnharness-registro-del-alumno.json"' },
 		});
 	}
-	return Response.json({ now: Date.now(), state });
+	return Response.json({ now: Date.now(), state, graders: graderCheckDeps.read() });
 }

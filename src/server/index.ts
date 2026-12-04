@@ -19,6 +19,7 @@ export { prepareSubmissionImages, prepareSubmissionImageChannels } from "./submi
 export * from "./stores.ts";
 export { learner } from "./learner.ts";
 export { LearnerOverridesError, parseLearnerOverrides } from "../core/learner/overrides.ts";
+export { graderCheckDeps, graderCheckEngine, runGraderCheck } from "./grader-check.ts";
 export { refreshWorkerRequestAdmission } from "../agent/worker-request-admission.ts";
 export { readRenderSettings, writeRenderSettings } from "../store/render-settings.ts";
 // The settings record + prompt overrides (settings-storage wave, 2026-09-19).

@@ -55,7 +55,7 @@ const MAX_INTERVAL_MS = HORIZON_DAYS * MAX_INTERVAL_FRACTION * DAY_MS;
 
 /** An attempt that may count as independent evidence. */
 export function isUnaidedSuccess(o: Observation): boolean {
-	return o.correct && !o.assisted && !o.dontKnow && o.quoteVerified !== false;
+	return o.correct && !o.assisted && !o.dontKnow && o.quoteVerified !== false && !o.lowTrust;
 }
 
 function weekStart(ts: number): number {
@@ -149,9 +149,15 @@ function deriveKc(kcId: string, obs: Observation[], override?: { label?: string;
 	};
 }
 
-export function deriveLearnerState(observations: readonly Observation[], now: number, overrides: LearnerOverrides = {}): LearnerState {
+export function deriveLearnerState(
+	observations: readonly Observation[],
+	now: number,
+	overrides: LearnerOverrides = {},
+	opts: { lowTrustGraders?: ReadonlySet<string> } = {},
+): LearnerState {
 	const obs = observations
 		.filter((o) => overrides.resetAt === undefined || o.ts >= overrides.resetAt)
+		.map((o) => (o.grader && opts.lowTrustGraders?.has(o.grader) ? { ...o, lowTrust: true } : o))
 		.slice()
 		.sort((a, b) => a.ts - b.ts);
 

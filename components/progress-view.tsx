@@ -30,8 +30,14 @@ export function noNetSeedText(kcs: readonly KcState[]): string {
 		"Veredicto y solución solo al terminar cada problema.";
 }
 
-export function ProgressBody({ state, onRename, onKind, onReset, onReview, onExport, onNoNet }: {
+/** GET /api/learner → graders (src/store/learner.ts GraderTrust; the browser cannot import the store). */
+export type GraderTrustView = Record<string, { kappa: number; agreement: number; lowTrust: boolean; validItems: number; testedAt: string }>;
+
+export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck, onRename, onKind, onReset, onReview, onExport, onNoNet }: {
 	state: LearnerState;
+	graders?: GraderTrustView;
+	graderStatus?: string;
+	onGraderCheck?: () => void;
 	onRename?: (kcId: string, label: string) => void;
 	onKind?: (kcId: string, kind: KcKind) => void;
 	onReset?: () => void;
@@ -128,6 +134,20 @@ export function ProgressBody({ state, onRename, onKind, onReset, onReview, onExp
 					</section>
 				</>
 			)}
+			<section data-testid="progress-grader" className="text-xs">
+				<h3 className="text-sm font-medium">Calificador</h3>
+				<p className="text-muted-foreground">Las respuestas abiertas las califica el modelo. Esta prueba compara sus notas con 12 respuestas ya calificadas; por debajo de κ 0,6 sus notas abiertas dejan de subir niveles.</p>
+				{Object.entries(graders).map(([id, g]) => (
+					<p key={id}>{id}: κ {g.kappa.toFixed(2).replace(".", ",")} · {g.lowTrust ? "poco fiable: sus notas abiertas no suben nivel" : "fiable"} · {g.validItems}/3 ítems sin pistas</p>
+				))}
+				<div className="mt-1 flex items-center gap-2">
+					<button type="button" data-testid="progress-grader-check" disabled={graderStatus === "running"} onClick={onGraderCheck}
+						className="rounded-md border px-3 py-1 transition-colors hover:bg-accent disabled:opacity-40">
+						{graderStatus === "running" ? "Probando…" : "Probar calificador"}
+					</button>
+					{graderStatus && graderStatus !== "running" && <span className="text-muted-foreground">{graderStatus}</span>}
+				</div>
+			</section>
 			<section className="flex gap-3 border-t pt-3 text-xs">
 				<button type="button" data-testid="progress-export" onClick={onExport} className="text-muted-foreground hover:text-foreground">Exportar registro</button>
 				{confirmReset ? (
@@ -148,12 +168,16 @@ export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
 	open: boolean; onClose: () => void; onReviewStart: (seed: string) => void; onNoNetStart: (seed: string) => void;
 }) {
 	const [state, setState] = useState<LearnerState | null>(null);
+	const [graders, setGraders] = useState<GraderTrustView>({});
+	const [graderStatus, setGraderStatus] = useState<string | undefined>();
 	const [error, setError] = useState("");
 	const load = useCallback(async () => {
 		try {
 			const res = await fetch("/api/learner");
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			setState(((await res.json()) as { state: LearnerState }).state);
+			const body = (await res.json()) as { state: LearnerState; graders?: GraderTrustView };
+			setState(body.state);
+			setGraders(body.graders ?? {});
 			setError("");
 		} catch (e) { setError(e instanceof Error ? e.message : String(e)); }
 	}, []);
@@ -162,12 +186,21 @@ export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
 		await fetch("/api/learner/overrides", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 		await load();
 	};
+	const checkGrader = async () => {
+		setGraderStatus("running");
+		try {
+			const res = await fetch("/api/learner/grader-check", { method: "POST" });
+			const body = (await res.json()) as { error?: string };
+			setGraderStatus(res.ok ? "Listo." : `No se pudo: ${body.error ?? res.status}`);
+			await load();
+		} catch (e) { setGraderStatus(`No se pudo: ${e instanceof Error ? e.message : String(e)}`); }
+	};
 	if (!open) return null;
 	return (
 		<HostDialog open onClose={() => { onClose(); return "closed"; }} aria-label="Progreso"
 			backdropProps={{ className: "fixed inset-0 z-50 flex items-center justify-center bg-background/80" }}>
 			{state ? (
-				<ProgressBody state={state}
+				<ProgressBody state={state} graders={graders} graderStatus={graderStatus} onGraderCheck={() => void checkGrader()}
 					onRename={(id, label) => void patch({ kcs: { [id]: { label } } })}
 					onKind={(id, kind) => void patch({ kcs: { [id]: { kind } } })}
 					onReset={() => void patch({ resetAt: Date.now() })}

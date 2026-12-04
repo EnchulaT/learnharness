@@ -117,6 +117,7 @@ export const GRAPH_FORMAT_FILE = path.join(/* turbopackIgnore: true */ PATHS.gra
  */
 /** LH2 learner engine: the learner's own corrections (KC renames, kinds, reset). */
 export const LEARNER_OVERRIDES_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "overrides.json");
+export const GRADER_TRUST_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "grader-trust.json");
 
 export const SETTINGS_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "settings.json");
 

@@ -92,8 +92,10 @@ export function observationsFromChat(chat: {
 					graded.add(q.id);
 					const said = squash([answer.details.text, answer.details.thinking, answer.details.note].filter((x) => typeof x === "string").join(" "));
 					const quote = typeof args.quote === "string" ? squash(args.quote) : "";
+					const grader = message as { provider?: unknown; model?: unknown };
 					out.push({
 						...base(q.arguments, q.name as ObservationSource, answer.ts),
+						...(typeof grader.provider === "string" && typeof grader.model === "string" ? { grader: `${grader.provider}/${grader.model}` } : {}),
 						correct: args.verdict === "correct",
 						dontKnow: answer.details.dontKnow === true,
 						assisted: args.assisted === true,

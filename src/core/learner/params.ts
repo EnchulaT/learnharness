@@ -39,3 +39,6 @@ export const LOW_CONFIDENCE = 50;
 export const OVERLOAD_RUN = 2;
 export const FADE_RUN = 3;
 export const DUE_OPEN_MAX = 3;
+
+/** Grader capability check (Fase 3) — minimum Cohen kappa against known grades (H). */
+export const KAPPA_MIN = 0.6;

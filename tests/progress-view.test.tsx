@@ -33,6 +33,12 @@ it("renders retained over seen, calibration, review count and no streaks", () =>
 	assert.doesNotMatch(html, /\b(racha|streak|xp|puntos|minutos)\b/i);
 });
 
+it("shows grader trust entries", () => {
+	const html = renderToStaticMarkup(<ProgressBody state={empty} graders={{ "p/m": { kappa: 0.42, agreement: 0.7, lowTrust: true, validItems: 3, testedAt: "" } }} />);
+	assert.match(html, /p\/m: κ 0,42 · poco fiable/);
+	assert.match(html, /Probar calificador/);
+});
+
 it("seeds a review session with the due skills", () => {
 	assert.match(reviewSeedText([kc("chain", 1)]), /L chain \(chain\)/);
 });
