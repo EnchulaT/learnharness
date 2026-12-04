@@ -55,4 +55,12 @@ describe("learner service", () => {
 		h.svc.updateOverrides({ kcs: { "chain-rule": { label: "Cadena" } } });
 		assert.equal(h.svc.state().kcs[0]!.label, "Cadena");
 	});
+	it("turnNoteFor: the current session's policy recommendation, or undefined", () => {
+		const sure = quizChat("c2", false, 1500);
+		(sure.messages[1] as unknown as { details: Record<string, unknown> }).details.confidence = 90;
+		const h = harness([sure]);
+		assert.match(h.svc.turnNoteFor("c2") ?? "", /^## Policy recommendation[\s\S]*R1-high-confidence-error/);
+		const quiet = harness([quizChat("c1", true, 1000)]);
+		assert.equal(quiet.svc.turnNoteFor("c1"), undefined);
+	});
 });

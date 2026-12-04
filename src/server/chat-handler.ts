@@ -745,6 +745,7 @@ export async function handleChatInput(
 		promptSwitches: effective.agent.prompts,
 		// LH2: the learner record, frozen per session (stable system prompt).
 		learnerContext: learner.contextFor(chatId),
+		turnNote: learner.turnNoteFor(chatId),
 	};
 	// PRACTICE BRANCH (owner design, 2026-10-04): a kind:"practice"
 	// session builds the practitioner from turn 1 — no prober→teacher

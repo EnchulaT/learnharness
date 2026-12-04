@@ -9,6 +9,7 @@ import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
 import { observationsFromChat } from "../core/learner/observations.ts";
 import { deriveLearnerState, type LearnerState } from "../core/learner/state.ts";
 import { renderLearnerContext } from "../core/learner/context.ts";
+import { recommend, renderRecommendation } from "../core/learner/policy.ts";
 import { mergeLearnerOverrides } from "../core/learner/overrides.ts";
 import type { LearnerOverrides, Observation } from "../core/learner/types.ts";
 
@@ -58,6 +59,14 @@ export function createLearnerService(ports: LearnerPorts) {
 				frozen.set(chatId, text);
 			}
 			return text;
+		},
+		/** This turn's policy recommendation (Fase 3), or undefined when no rule applies.
+		 *  NOT frozen: it rides the request tail, never the cached system prompt. */
+		turnNoteFor(chatId: string): string | undefined {
+			const all = observations();
+			const session = all.filter((o) => o.sessionId === chatId).sort((a, b) => a.ts - b.ts);
+			const r = recommend(deriveLearnerState(all, ports.now(), ports.readOverrides()), session, ports.now());
+			return r ? renderRecommendation(r) : undefined;
 		},
 		updateOverrides(patch: LearnerOverrides): LearnerOverrides {
 			const next = mergeLearnerOverrides(ports.readOverrides(), patch);

@@ -159,6 +159,11 @@ export interface AgentBuildOptions {
 	/** LH2: the session's learner-record block (frozen per session by the
 	 *  server), appended to the system prompt. Absent in tests. */
 	learnerContext?: string;
+	/** LH2 (Fase 3): this turn's policy recommendation. Appended ONCE, to a
+	 *  clone of the latest user/toolResult message of the first request; the
+	 *  replacement context then carries it for the rest of the run, so the
+	 *  prefix stays stable and nothing reaches the saved record. */
+	turnNote?: string;
 	/** Native conversation identity: the existing persisted chat id, reused
 	 * across reconstructed prober, teacher, and practice Agents.
 	 * Debug: when set AND LH_PROVIDER_EVENTS=1, raw provider stream events
@@ -360,6 +365,7 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 	// the normal no-observer path (tests, env-off).
 	const providerEvents = opts.chatId ? providerEventObserver(opts.chatId, kind) : undefined;
 	const seenInputs = new Set((opts.messages ?? []).map((m) => (m as { id?: string }).id).filter(Boolean));
+	let turnNoteApplied = false;
 	const agent = new Agent({
 		identity: APP_IDENTITY,
 		sessionId: opts.chatId,
@@ -409,6 +415,19 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 			return messages.length ? { messages } : undefined;
 		} } : {}),
 		prepareRequest: (request) => {
+			let update: { context: typeof request.context } | undefined;
+			if (opts.turnNote && !turnNoteApplied) {
+				turnNoteApplied = true;
+				const messages = request.context.messages;
+				for (let i = messages.length - 1; i >= 0; i--) {
+					const m = messages[i] as { role?: string; content?: unknown };
+					if (m.role !== "user" && m.role !== "toolResult") continue;
+					const content = typeof m.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m.content) ? m.content : [];
+					const annotated = { ...m, content: [...content, { type: "text", text: opts.turnNote }] } as unknown as (typeof messages)[number];
+					update = { context: { ...request.context, messages: [...messages.slice(0, i), annotated, ...messages.slice(i + 1)] } };
+					break;
+				}
+			}
 			if (opts.callPurpose) {
 				let learner = false, automatic = false;
 				const messages = request.context.messages;
@@ -430,6 +449,7 @@ function baseAgentOptions(kind: AgentKind, opts: AgentBuildOptions, tools: Agent
 				opts.requestCycle?.rejectLocalRequest();
 				throw error;
 			}
+			return update;
 		},
 	});
 	questionLedger?.bind(agent);
