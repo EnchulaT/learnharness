@@ -1,0 +1,48 @@
+/** LH2 — learner-record block and overrides validation. */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { renderLearnerContext } from "../src/core/learner/context.ts";
+import { mergeLearnerOverrides, parseLearnerOverrides, LearnerOverridesError } from "../src/core/learner/overrides.ts";
+import type { KcState, LearnerState } from "../src/core/learner/state.ts";
+import { DAY_MS } from "../src/core/learner/params.ts";
+
+const kc = (i: number, extra: Partial<KcState> = {}): KcState => ({
+	kcId: `kc-${i}`, label: `Skill ${i}`, kind: "execute", level: 1, support: 1, attempts: 1, correctUnassisted: 1,
+	lapses: 0, firstSeen: 0, lastSeen: 0, nextDue: null, errors: {}, delayedSessions: 0, transfers: 0, ...extra,
+});
+const state = (kcs: KcState[], due: KcState[] = []): LearnerState => ({ kcs, due, calibration: null, firstAttemptUnassistedByWeek: [] });
+
+describe("renderLearnerContext", () => {
+	it("says there is no record yet when empty", () => {
+		assert.match(renderLearnerContext(state([]), 0), /No record yet/);
+	});
+	it("lists due reviews first, at most three, without counting the backlog loudly", () => {
+		const due = [1, 2, 3, 4].map((i) => kc(i, { nextDue: 0 }));
+		const text = renderLearnerContext(state(due, due), 2 * DAY_MS);
+		assert.match(text, /Due for review/);
+		assert.equal((text.split("### Known")[0]!.match(/`kc-\d`/g) ?? []).length, 3);
+		assert.match(text, /1 more due/);
+	});
+	it("truncates known skills to 40 and shows errors and level", () => {
+		const many = Array.from({ length: 45 }, (_, i) => kc(i, i === 0 ? { errors: { misconception: 2 }, level: 2 } : {}));
+		const text = renderLearnerContext(state(many), 0);
+		assert.match(text, /5 older skills omitted/);
+		assert.match(text, /N2 retained · support S1 · errors: misconception×2/);
+	});
+	it("adds the no-net rule when asked", () => {
+		assert.match(renderLearnerContext(state([]), 0, { noNet: true }), /no-net session/);
+	});
+});
+
+describe("learner overrides", () => {
+	it("parses valid patches and rejects bad kinds and labels", () => {
+		assert.deepEqual(parseLearnerOverrides({ kcs: { a: { kind: "recall" } } }), { kcs: { a: { kind: "recall" } } });
+		assert.throws(() => parseLearnerOverrides({ kcs: { a: { kind: "vibes" } } }), LearnerOverridesError);
+		assert.throws(() => parseLearnerOverrides({ kcs: { a: { label: "" } } }), LearnerOverridesError);
+		assert.throws(() => parseLearnerOverrides({ resetAt: "yesterday" }), LearnerOverridesError);
+	});
+	it("merges field by field and keeps resetAt", () => {
+		const merged = mergeLearnerOverrides({ resetAt: 5, kcs: { a: { label: "A" } } }, { kcs: { a: { kind: "recall" }, b: { label: "B" } } });
+		assert.deepEqual(merged, { resetAt: 5, kcs: { a: { label: "A", kind: "recall" }, b: { label: "B" } } });
+	});
+});

@@ -115,6 +115,9 @@ export const GRAPH_FORMAT_FILE = path.join(/* turbopackIgnore: true */ PATHS.gra
  * with per-session models, owner 2026-09-28 — sessions own their model
  * from birth, stamped from the strong slot.)
  */
+/** LH2 learner engine: the learner's own corrections (KC renames, kinds, reset). */
+export const LEARNER_OVERRIDES_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "overrides.json");
+
 export const SETTINGS_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "settings.json");
 
 /**

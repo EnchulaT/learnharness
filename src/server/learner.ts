@@ -1,0 +1,80 @@
+/**
+ * LH2 learner engine — server composition: scan saved chats, project
+ * observations (cached per chat by updatedAt), derive the state, and hand
+ * each session a FROZEN learner-record block.
+ */
+import { stores } from "./stores.ts";
+import { learnerOverridesStore } from "../store/learner.ts";
+import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
+import { observationsFromChat } from "../core/learner/observations.ts";
+import { deriveLearnerState, type LearnerState } from "../core/learner/state.ts";
+import { renderLearnerContext } from "../core/learner/context.ts";
+import { mergeLearnerOverrides } from "../core/learner/overrides.ts";
+import type { LearnerOverrides, Observation } from "../core/learner/types.ts";
+
+export interface LearnerPorts {
+	listChats(): ChatSummary[];
+	getChat(id: string): ChatRecord | null;
+	readOverrides(): LearnerOverrides;
+	writeOverrides(overrides: LearnerOverrides): void;
+	now(): number;
+}
+
+export function createLearnerService(ports: LearnerPorts) {
+	const projected = new Map<string, { updatedAt: string; obs: Observation[] }>();
+	const frozen = new Map<string, string>();
+
+	function observations(): Observation[] {
+		const live = new Set<string>();
+		const all: Observation[] = [];
+		for (const summary of ports.listChats()) {
+			live.add(summary.id);
+			let entry = projected.get(summary.id);
+			if (!entry || entry.updatedAt !== summary.updatedAt) {
+				const chat = ports.getChat(summary.id);
+				if (!chat) continue;
+				entry = { updatedAt: summary.updatedAt, obs: observationsFromChat({ id: chat.id, kind: chat.kind, noNet: chat.noNet, messages: chat.messages }) };
+				projected.set(summary.id, entry);
+			}
+			all.push(...entry.obs);
+		}
+		for (const id of projected.keys()) if (!live.has(id)) projected.delete(id);
+		return all;
+	}
+
+	function state(): LearnerState {
+		return deriveLearnerState(observations(), ports.now(), ports.readOverrides());
+	}
+
+	return {
+		observations,
+		state,
+		/** The session's learner-record block, frozen the first time it is asked for in this process. */
+		contextFor(chatId: string): string {
+			let text = frozen.get(chatId);
+			if (text === undefined) {
+				const chat = ports.getChat(chatId);
+				text = renderLearnerContext(state(), ports.now(), { noNet: chat?.noNet === true });
+				frozen.set(chatId, text);
+			}
+			return text;
+		},
+		updateOverrides(patch: LearnerOverrides): LearnerOverrides {
+			const next = mergeLearnerOverrides(ports.readOverrides(), patch);
+			ports.writeOverrides(next);
+			return next;
+		},
+	};
+}
+
+export type LearnerService = ReturnType<typeof createLearnerService>;
+
+// ─── the app's single instance (wired to the real stores) ────────────────────
+
+export const learner: LearnerService = createLearnerService({
+	listChats: () => stores.chatStore.listChats(),
+	getChat: (id) => stores.chatStore.getChat(id),
+	readOverrides: () => learnerOverridesStore.read(),
+	writeOverrides: (o) => learnerOverridesStore.write(o),
+	now: () => Date.now(),
+});
