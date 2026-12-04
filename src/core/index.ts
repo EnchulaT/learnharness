@@ -110,3 +110,6 @@ export * from "./plugin-submissions.ts";
 export type * from "./plugin-ui.ts";
 export type * from "./plugin-tree.ts";
 export * from "./plugin-agents.ts";
+// LH2 learner engine (pure): types and constants the browser panel needs.
+export { KC_KINDS, type KcKind, type KcTag, type Observation, type LearnerOverrides } from "./learner/types.ts";
+export type { KcState, LearnerState, Calibration } from "./learner/state.ts";

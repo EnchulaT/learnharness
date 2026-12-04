@@ -38,6 +38,9 @@ export interface Calibration {
 	/** mean stated confidence − mean accuracy (positive = overconfident). */
 	bias: number;
 	brier: number;
+	/** mean stated confidence and mean accuracy, 0–1 ("you say X, you get Y"). */
+	confidence: number;
+	accuracy: number;
 }
 
 export interface LearnerState {
@@ -167,7 +170,7 @@ export function deriveLearnerState(observations: readonly Observation[], now: nu
 		const p = judged.map((o) => o.confidence! / 100);
 		const y = judged.map((o) => (o.correct ? 1 : 0));
 		const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-		calibration = { n: judged.length, bias: mean(p) - mean(y), brier: mean(p.map((pi, i) => (pi - y[i]!) ** 2)) };
+		calibration = { n: judged.length, bias: mean(p) - mean(y), brier: mean(p.map((pi, i) => (pi - y[i]!) ** 2)), confidence: mean(p), accuracy: mean(y) };
 	}
 
 	const firsts = new Map<string, Observation>();

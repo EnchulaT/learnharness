@@ -1,0 +1,38 @@
+/** LH2 — the Progreso panel renders honestly, empty or full, with no streaks. */
+import React from "react";
+(globalThis as Record<string, unknown>).React = React;
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ProgressBody, reviewSeedText } from "../components/progress-view.tsx";
+import type { KcState, LearnerState } from "../src/core/learner/state.ts";
+
+const kc = (id: string, level: KcState["level"]): KcState => ({
+	kcId: id, label: `L ${id}`, kind: "execute", level, support: 1, attempts: 1, correctUnassisted: 1, lapses: 0,
+	firstSeen: 0, lastSeen: 0, nextDue: 0, errors: {}, delayedSessions: 0, transfers: 0,
+});
+const empty: LearnerState = { kcs: [], due: [], calibration: null, firstAttemptUnassistedByWeek: [] };
+
+it("renders the empty state", () => {
+	const html = renderToStaticMarkup(<ProgressBody state={empty} />);
+	assert.match(html, /Todavía no hay registro/);
+	assert.doesNotMatch(html, /\b(racha|streak|xp|puntos)\b/i);
+});
+
+it("renders retained over seen, calibration, review count and no streaks", () => {
+	const kcs = [kc("a", 2), kc("b", 3), kc("c", 1)];
+	const state: LearnerState = {
+		kcs, due: [kcs[2]!],
+		calibration: { n: 24, bias: 0.25, brier: 0.3, confidence: 0.8, accuracy: 0.55 },
+		firstAttemptUnassistedByWeek: [{ weekStart: 0, rate: 0.5, n: 4 }],
+	};
+	const html = renderToStaticMarkup(<ProgressBody state={state} />);
+	assert.match(html, /Retenidos 2 de 3 vistos · utilizables 1/);
+	assert.match(html, /Dices 80 %, aciertas 55 %/);
+	assert.match(html, /Repasar \(1\)/);
+	assert.doesNotMatch(html, /\b(racha|streak|xp|puntos|minutos)\b/i);
+});
+
+it("seeds a review session with the due skills", () => {
+	assert.match(reviewSeedText([kc("chain", 1)]), /L chain \(chain\)/);
+});
