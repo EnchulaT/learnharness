@@ -6,11 +6,14 @@
 import { CONTEXT_MAX_KCS, DAY_MS, WARMUP_MAX } from "./params.ts";
 import type { KcState, LearnerState } from "./state.ts";
 
+/** Suggested playbook per kind (teacher/07-playbooks.md); P4/P6/P7 come from the agent's own classification. */
+export const PLAYBOOK_BY_KIND = { recall: "P3", execute: "P2", explain: "P1", recognize_when: "P5", compose: "P5" } as const;
+
 const LEVEL_NAMES = ["N0 seen", "N1 understood in session", "N2 retained", "N3 near transfer", "N4 far transfer"] as const;
 
 function line(k: KcState): string {
 	const errors = Object.entries(k.errors).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e, n]) => `${e}×${n}`).join(", ");
-	return `- \`${k.kcId}\` · ${k.label} · ${k.kind} · ${LEVEL_NAMES[k.level]} · support S${k.support}` +
+	return `- \`${k.kcId}\` · ${k.label} · ${k.kind} (${PLAYBOOK_BY_KIND[k.kind]}) · ${LEVEL_NAMES[k.level]} · support S${k.support}` +
 		(k.lapses ? ` · lapses ${k.lapses}` : "") + (errors ? ` · errors: ${errors}` : "");
 }
 

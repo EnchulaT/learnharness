@@ -29,6 +29,11 @@ describe("renderLearnerContext", () => {
 		assert.match(text, /5 older skills omitted/);
 		assert.match(text, /N2 retained · support S1 · errors: misconception×2/);
 	});
+	it("suggests a playbook from the kind", () => {
+		const text = renderLearnerContext(state([kc(1), kc(2, { kind: "recall" })]), 0);
+		assert.match(text, /`kc-1` · Skill 1 · execute \(P2\)/);
+		assert.match(text, /`kc-2` · Skill 2 · recall \(P3\)/);
+	});
 	it("adds the no-net rule when asked", () => {
 		assert.match(renderLearnerContext(state([]), 0, { noNet: true }), /no-net session/);
 	});
