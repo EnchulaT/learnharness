@@ -143,6 +143,90 @@ export function quizInputProblems(input: {
 	return problems;
 }
 
+/** The authoring gate: structural problems first; cue problems only on a
+ *  structurally valid quiz. Used by every quiz/probe tool execute. */
+export function quizAuthoringProblems(input: {
+	question?: string;
+	options: Array<{ label: string; value?: string }>;
+	correctAnswer: string | string[];
+	multiSelect?: boolean;
+}): string[] {
+	const problems = quizInputProblems(input);
+	return problems.length > 0 ? problems : quizCueProblems(input);
+}
+
+// ─── surface-cue validation (LH2 phase 0) ───────────────────────────────────
+// Test-wise learners pick the longest / most stem-like option and "all of the
+// above" even against their own reasoning; LLM-written items carry such
+// flaws in roughly one of four cases. These rules are engineering heuristics
+// (H): the thresholds are named so they can be tuned.
+
+/** Correct option rejected when longer than this × the median of the others. */
+export const CUE_LENGTH_RATIO = 1.25;
+/** …and at least this many visible characters longer than every other option. */
+export const CUE_LENGTH_MIN_DIFF = 12;
+/** Correct option rejected when it shares this many more stem words than any other. */
+export const CUE_STEM_OVERLAP_MARGIN = 2;
+const CUE_STEM_OVERLAP_MIN = 3;
+const CUE_FIX = " Regenerate the options so no surface feature identifies the answer.";
+const OF_THE_ABOVE = /\b(all|none|both|neither)\s+of\s+the\s+above\b|\b(todas|ninguna|ambas)\s+(de\s+)?las\s+anteriores\b/i;
+
+function visibleLength(label: string): number {
+	return label.replace(/\\[a-zA-Z]+/g, "").replace(/[$\\{}]/g, "").replace(/\s+/g, " ").trim().length;
+}
+
+function contentWords(text: string): Set<string> {
+	return new Set(text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z]{4,}/g) ?? []);
+}
+
+function median(values: number[]): number {
+	const s = [...values].sort((a, b) => a - b);
+	const m = Math.floor(s.length / 2);
+	return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+}
+
+/** Surface cues that let a learner pick the right option without the knowledge.
+ *  Empty = no detectable cue. AUTHORING-ONLY: run at the tool's execute (via
+ *  `quizAuthoringProblems`), never at the display/grading parse seams —
+ *  already-persisted items must keep rendering and grading. */
+export function quizCueProblems(input: {
+	question?: string;
+	options: Array<{ label: string; value?: string }>;
+	correctAnswer: string | string[];
+	multiSelect?: boolean;
+}): string[] {
+	const problems: string[] = [];
+	const labels = input.options.map((o) => o.label.trim());
+	const keys = input.options.map((o) => o.value?.trim() || o.label.trim());
+	const correct = new Set(coerceCorrectAnswer(input.correctAnswer, keys));
+	const correctIdx = keys.flatMap((k, i) => (correct.has(k) ? [i] : []));
+
+	if (labels.some((l) => OF_THE_ABOVE.test(l))) {
+		problems.push('An option reads like "all/none of the above" — such options are answerable by elimination, not knowledge.' + CUE_FIX);
+	}
+	if (input.multiSelect === true || correctIdx.length !== 1 || labels.length < 2) return problems;
+
+	const ci = correctIdx[0] ?? 0;
+	const lens = labels.map(visibleLength);
+	const len = lens[ci] ?? 0;
+	const others = lens.filter((_, i) => i !== ci);
+	const maxOther = Math.max(...others);
+	if (len > maxOther && len > CUE_LENGTH_RATIO * median(others) && len - maxOther >= CUE_LENGTH_MIN_DIFF) {
+		problems.push(`The correct option is clearly the longest (${len} vs at most ${maxOther} visible characters) — length alone gives it away.` + CUE_FIX);
+	}
+
+	if (input.question) {
+		const stem = contentWords(input.question);
+		const overlap = labels.map((l) => [...contentWords(l)].filter((w) => stem.has(w)).length);
+		const own = overlap[ci] ?? 0;
+		const maxOtherOverlap = Math.max(...overlap.filter((_, i) => i !== ci));
+		if (own >= CUE_STEM_OVERLAP_MIN && own >= maxOtherOverlap + CUE_STEM_OVERLAP_MARGIN) {
+			problems.push(`The correct option repeats ${own} words of the question stem while the others repeat at most ${maxOtherOverlap} — word matching gives it away.` + CUE_FIX);
+		}
+	}
+	return problems;
+}
+
 // The SHARED quiz authoring fields — everything except `nodeId`. The probe
 // and teach agents use DIFFERENT tools under the same name (docs/probe-teach-
 // split.md §1): the prober's quiz has NO nodeId field at all (there is no

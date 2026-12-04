@@ -19,6 +19,8 @@ import {
 	isCorrect,
 	normalizeOptions,
 	quizInputProblems,
+	quizCueProblems,
+	quizAuthoringProblems,
 	explainInputBase,
 	explainInputObject,
 	explainInputProblems,
@@ -817,5 +819,61 @@ describe("the quiz role field (predict | check)", () => {
 	it("the display parse KEEPS the role: quizDisplayInputSchema retains type where the base strips it", () => {
 		const cleaned = Value.Clean(quizDisplayInputSchema, { ...valid }) as Record<string, unknown>;
 		assert.equal(cleaned.type, "check", "role survives the display parse (the dock gates collapse + labels on it)");
+	});
+});
+
+
+describe("quizCueProblems — surface cues that leak the answer (LH2 phase 0)", () => {
+	const opts = (...labels: string[]) => labels.map((label, i) => ({ label, value: String.fromCharCode(97 + i) }));
+	it("rejects a correct option much longer than the rest", () => {
+		const p = quizCueProblems({
+			question: "What does the derivative measure?",
+			options: opts("The instantaneous rate of change of a function at a given point", "The area under a curve", "The average of a function", "The slope of a secant"),
+			correctAnswer: "a",
+		});
+		assert.equal(p.length, 1);
+		assert.match(p[0] ?? "", /longest/);
+	});
+	it("accepts options of similar length", () => {
+		assert.deepEqual(quizCueProblems({
+			question: "Which rule differentiates f(g(x))?",
+			options: opts("The chain rule", "The power rule", "The product rule", "The quotient rule"),
+			correctAnswer: "a",
+		}), []);
+	});
+	it("ignores short numeric answers", () => {
+		assert.deepEqual(quizCueProblems({ question: "Solve 3x = 6", options: opts("$2$", "$-12$", "$4$", "$0$"), correctAnswer: "b" }), []);
+	});
+	it("skips the length rule for multiSelect", () => {
+		const p = quizCueProblems({
+			question: "Which are true?",
+			options: opts("The instantaneous rate of change of a function at a given point", "Area", "Average", "Secant"),
+			correctAnswer: ["a", "b"],
+			multiSelect: true,
+		});
+		assert.ok(!p.some((x) => /longest/.test(x)));
+	});
+	it("rejects 'of the above' options in English and Spanish", () => {
+		for (const bad of ["All of the above", "Ninguna de las anteriores.", "todas las anteriores"]) {
+			const p = quizCueProblems({ question: "Pick one", options: opts("Red", "Blue", bad), correctAnswer: "a" });
+			assert.ok(p.some((x) => /of the above/.test(x)), bad);
+		}
+	});
+	it("rejects a correct option that echoes the stem far more than the others", () => {
+		const p = quizCueProblems({
+			question: "Why does entropy increase in an isolated thermodynamic system?",
+			options: opts("Isolated thermodynamic systems have entropy that rises", "Energy leaks into the vacuum quickly", "Particles slow down over the years", "Heat is destroyed by friction losses"),
+			correctAnswer: "a",
+		});
+		assert.ok(p.some((x) => /stem/.test(x)));
+	});
+	it("quizAuthoringProblems includes the cue problems; quizInputProblems (display/grading seam) does not", () => {
+		const q = {
+			question: "What does the derivative measure?",
+			options: opts("The instantaneous rate of change of a function at a given point", "The area under a curve", "The average of a function", "The slope of a secant"),
+			correctAnswer: "a",
+		};
+		assert.ok(quizAuthoringProblems(q).some((x) => /longest/.test(x)));
+		assert.deepEqual(quizInputProblems(q), []);
 	});
 });
