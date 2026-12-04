@@ -1,0 +1,10 @@
+.domc { display: flex; flex-direction: column; gap: .6rem; }
+.domc-option { border: 1px solid var(--border, #8884); border-radius: .5rem; padding: .6rem .8rem; }
+.domc-progress { font-size: .75rem; opacity: .7; }
+.domc-buttons { display: flex; gap: .5rem; }
+.domc-buttons button { border: 1px solid var(--border, #8884); border-radius: .4rem; padding: .3rem .9rem; font-size: .8rem; }
+.domc-buttons button:hover { background: var(--accent, #8882); }
+.domc-done { font-size: .8rem; opacity: .8; }
+.domc-row { display: flex; gap: .5rem; font-size: .85rem; }
+.domc-row .mark { width: 1.2rem; flex: none; }
+.domc-row.correct { font-weight: 600; }

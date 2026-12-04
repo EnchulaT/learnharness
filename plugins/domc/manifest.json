@@ -1,0 +1,11 @@
+{
+  "apiVersion": 1,
+  "id": "domc",
+  "name": "Sequential multiple choice (DOMC)",
+  "version": "0.1.0",
+  "minAppVersion": "0.4.1",
+  "description": "Multiple choice shown one option at a time: the learner says yes or no to each. Removes the cues of seeing every option side by side (longest answer, 'all of the above').",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}

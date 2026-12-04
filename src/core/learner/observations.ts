@@ -110,6 +110,13 @@ export function observationsFromChat(chat: {
 		if (!q || details.dismissed === true) continue;
 		if (q.name === "recall" || q.name === "explain") {
 			answers.set(q.id, { details, ts: message.timestamp });
+		} else if (details.kind === "plugin-question" && details.typeId === "domc" && q.arguments.type !== "predict") {
+			// DOMC (plugin, Fase 3): deterministic app grading, recorded like a quiz.
+			const grading = isRecord(details.grading) && isRecord(details.grading.result) ? details.grading.result : undefined;
+			const payload = isRecord(q.arguments.payload) ? q.arguments.payload : {};
+			if (grading && typeof grading.correct === "boolean") {
+				out.push({ ...base(payload, "quiz", message.timestamp), correct: grading.correct, dontKnow: false, assisted: false });
+			}
 		} else if ((q.name === "quiz" || q.name === "probe") && q.arguments.type !== "predict" && typeof details.correct === "boolean") {
 			out.push({
 				...base(q.arguments, q.name, message.timestamp),

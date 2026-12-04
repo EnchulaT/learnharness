@@ -105,4 +105,17 @@ describe("observationsFromChat", () => {
 		], "practice"));
 		assert.equal(obs[0]!.assisted, false);
 	});
+	it("projects a graded DOMC plugin question; predictions and grading errors are skipped", () => {
+		const payload = { options: ["a", "b", "c"], correctIndex: 1, explanation: "e", kc };
+		const details = (grading: unknown) => ({ kind: "plugin-question", pluginId: "domc", typeId: "domc", grading });
+		const obs = observationsFromChat(chat([
+			call("domc_check", { type: "check", nodeId: "n", question: "q", payload }, "d1"),
+			result("d1", "domc_check", details({ result: { correct: true, accepted: 1, shown: 2 } }), 3000),
+			call("domc_check", { type: "predict", nodeId: "n", question: "q", payload }, "d2"),
+			result("d2", "domc_check", details({ result: { correct: false } })),
+			call("probe_domc", { question: "q", payload }, "d3"),
+			result("d3", "probe_domc", details({ error: "boom" })),
+		]));
+		assert.deepEqual(obs.map((o) => [o.kcId, o.correct, o.source, o.ts]), [["chain-rule", true, "quiz", 3000]]);
+	});
 });
