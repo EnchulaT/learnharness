@@ -66,6 +66,13 @@ export async function startDraftSession(
 	);
 }
 
+/** LH2: start a no-net practice session (unaided, verdict at the end). */
+export async function startNoNetSession(text: string, fetchLike: typeof fetch, starter = new SessionStarter()): Promise<string | null> {
+	const t = text.trim();
+	if (!t) return null;
+	return starter.start({ title: t, kind: "practice", noNet: true }, fetchLike);
+}
+
 /** The pure shell (no router) — the render-test seam: the draft view's
  *  visible surface, assembled from the same pieces a fresh chat shows. */
 /* FINISH-FIRST SEND + RUN-END FOCUS live in the shell (it owns the

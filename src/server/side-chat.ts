@@ -121,6 +121,8 @@ export function createSideChatService(deps: SideChatDeps): SideChatService {
 		await deps.beforeAsk?.(chatId);
 		const initial = deps.chatStore.getChat(chatId);
 		if (!initial) return Response.json({ error: "Unknown chat" }, { status: 404 });
+		// LH2: a no-net session is unaided work — no side helper.
+		if (initial.noNet) return Response.json({ error: "Sesión sin red: el chat lateral está desactivado." }, { status: 409 });
 		const engine = await deps.engineFor(initial);
 		if (engine instanceof Response) return engine;
 		// No awaits between reading, deduplicating, saving and registration.

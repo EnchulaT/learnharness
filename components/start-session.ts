@@ -3,6 +3,8 @@ import { clearOpeningPrompt, OPENING_PROMPT_FAILURE, stashOpeningPrompt } from "
 interface SessionCreation {
 	title: string;
 	kind?: "practice";
+	/** LH2: a no-net practice session (practice only). */
+	noNet?: boolean;
 	graphContext?: { propositions: readonly { id: string; name: string; statement: string }[] };
 }
 

@@ -24,13 +24,20 @@ export function reviewSeedText(due: readonly KcState[]): string {
 		"Hazme recuperar cada una sin pistas primero, mezcladas, con problemas que no nombren la idea.";
 }
 
-export function ProgressBody({ state, onRename, onKind, onReset, onReview, onExport }: {
+export function noNetSeedText(kcs: readonly KcState[]): string {
+	const pick = kcs.filter((k) => k.level >= 1).slice(0, 6);
+	return `Sesión sin red. Problemas mezclados, sin pistas, sobre: ${pick.map((k) => `${k.label} (${k.kcId})`).join("; ")}. ` +
+		"Veredicto y solución solo al terminar cada problema.";
+}
+
+export function ProgressBody({ state, onRename, onKind, onReset, onReview, onExport, onNoNet }: {
 	state: LearnerState;
 	onRename?: (kcId: string, label: string) => void;
 	onKind?: (kcId: string, kind: KcKind) => void;
 	onReset?: () => void;
 	onReview?: () => void;
 	onExport?: () => void;
+	onNoNet?: () => void;
 }) {
 	const [confirmReset, setConfirmReset] = useState(false);
 	const seen = state.kcs.length;
@@ -65,6 +72,11 @@ export function ProgressBody({ state, onRename, onKind, onReset, onReview, onExp
 						<button type="button" data-testid="progress-review" disabled={state.due.length === 0} onClick={onReview}
 							className="rounded-md border px-3 py-1.5 text-xs transition-colors hover:bg-accent disabled:opacity-40">
 							Repasar ({state.due.length})
+						</button>
+						<button type="button" data-testid="progress-no-net" disabled={!state.kcs.some((k) => k.level >= 1)} onClick={onNoNet}
+							title="Práctica sin pistas ni chat lateral: mide lo que haces solo"
+							className="rounded-md border px-3 py-1.5 text-xs transition-colors hover:bg-accent disabled:opacity-40">
+							Sesión sin red
 						</button>
 						{state.due.length > 0 && (
 							<span className="text-xs text-muted-foreground">Pendientes: {state.due.slice(0, 5).map((k) => k.label).join(", ")}{state.due.length > 5 ? "…" : ""}</span>
@@ -132,7 +144,9 @@ export function ProgressBody({ state, onRename, onKind, onReset, onReview, onExp
 	);
 }
 
-export function ProgressDialog({ open, onClose, onReviewStart }: { open: boolean; onClose: () => void; onReviewStart: (seed: string) => void }) {
+export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
+	open: boolean; onClose: () => void; onReviewStart: (seed: string) => void; onNoNetStart: (seed: string) => void;
+}) {
 	const [state, setState] = useState<LearnerState | null>(null);
 	const [error, setError] = useState("");
 	const load = useCallback(async () => {
@@ -158,7 +172,8 @@ export function ProgressDialog({ open, onClose, onReviewStart }: { open: boolean
 					onKind={(id, kind) => void patch({ kcs: { [id]: { kind } } })}
 					onReset={() => void patch({ resetAt: Date.now() })}
 					onExport={() => { window.location.href = "/api/learner?export=1"; }}
-					onReview={() => onReviewStart(reviewSeedText(state.due))} />
+					onReview={() => onReviewStart(reviewSeedText(state.due))}
+					onNoNet={() => onNoNetStart(noNetSeedText(state.kcs))} />
 			) : (
 				<div className="rounded-xl border bg-card p-6 text-sm">{error ? `No se pudo cargar el registro: ${error}` : "Cargando…"}</div>
 			)}
