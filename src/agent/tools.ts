@@ -459,8 +459,8 @@ export function createTeacherTools(
 			ls: lsTool,
 			find: findTool,
 			grep: grepTool,
-			// The learner-image display twin of read (issue #363): teacher
-			// only, always on — it shows the learner their own file.
+			// The learner-image display twin of read (issue #363), shared
+			// with practice and always on — it shows the learner their own file.
 			show_image: createShowImageTool(ctx),
 			// LH2: the learner record's grading channel — always on.
 			record_grade: recordGradeTool(ctx),
