@@ -111,6 +111,11 @@ export function taskTools(ctx: TaskToolContext): Record<string, AgentTool<any>> 
 	const openTask = (taskId: string): LearnerTask | string => {
 		const task = ctx.work.listTasks().find((t) => t.id === taskId);
 		if (!task) return `taskId "${taskId}" matches no task.`;
+		// A delivery is reviewed only in the practice session opened for it (where the
+		// rewrite delay and the Task under review block apply).
+		if (ctx.chatStore.getChat(ctx.chatId)?.taskId !== taskId) {
+			return `this session is not the delivery session for task ${taskId}. The learner delivers it from Progreso → Tareas → Entregar.`;
+		}
 		if (task.status !== "assigned" && task.status !== "revising") return `task ${taskId} is not waiting for a delivery (it is ${task.status}).`;
 		return task;
 	};

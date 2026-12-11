@@ -71,8 +71,8 @@ describe("the schema's argument order (reasoning before the pick)", () => {
 				`explanation must precede correctAnswer in the emitted schema (got: ${keys.join(", ")})`,
 			);
 			assert.deepEqual(keys, schema === quizInputSchema
-				? ["type", "nodeId", "question", "options", "multiSelect", "explanation", "correctAnswer", "details", "kc"]
-				: ["question", "options", "multiSelect", "explanation", "correctAnswer", "details", "kc"]);
+				? ["type", "nodeId", "question", "options", "multiSelect", "explanation", "correctAnswer", "details", "kc", "transfer"]
+				: ["question", "options", "multiSelect", "explanation", "correctAnswer", "details", "kc", "transfer"]);
 		}
 	});
 });
@@ -660,7 +660,7 @@ describe("explainInputBase / explainInputProblems (the commitment contract)", ()
 		// The MC quiz's explanation/answer split was quiz baggage: free
 		// recall commits a single correctAnswer, reasoning included.
 		const keys = Object.keys(explainInputBase.properties);
-		assert.deepEqual(keys, ["question", "correctAnswer", "details", "kc"]);
+		assert.deepEqual(keys, ["question", "correctAnswer", "details", "kc", "transfer"]);
 	});
 
 	it("the teach object LEADS with the required pair (type, nodeId) — base fields follow", () => {

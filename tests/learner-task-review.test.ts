@@ -103,3 +103,16 @@ it("the dock prefills the transcription with the AI's reading", () => {
 	assert.equal(transcriptionPrefill({ taskId: "t1", text: "Mi resumen" }), "Mi resumen");
 	assert.equal(transcriptionPrefill({ taskId: "t1" }), "");
 });
+
+describe("a delivery belongs to its own session", () => {
+	it("transcribe_submission and review_task refuse in a session not tied to the task", async () => {
+		const work = fakeWork(base());
+		const tools = taskTools({ chatId: "chat_other", chatStore: { getChat: () => ({ messages: msgs(transcribeCall, transcribeAnswer) }) }, work });
+		const t = await tools.transcribe_submission!.execute("tr", { taskId: "t1", text: "hola" } as never, undefined as never);
+		assert.equal((t as { isError?: boolean }).isError, true);
+		assert.match((t.content[0] as { text: string }).text, /Progreso → Tareas → Entregar/);
+		const r = await tools.review_task!.execute("rv", { taskId: "t1", transcriptionId: "tr1", criteria: allCriteria(true), questions } as never, undefined as never);
+		assert.equal((r as { isError?: boolean }).isError, true);
+		assert.equal(work.tasks[0]!.reviews.length, 0);
+	});
+});
