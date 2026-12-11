@@ -5,8 +5,7 @@
  * limit: off by default. Learner-facing copy is Spanish; no minutes are ever
  * shown here as an achievement — only the limit's own numbers.
  */
-import type { LearnerSettings } from "@/src/core/settings.ts";
-import { DEFAULT_TIME_LIMIT, type TimeLimitSettings } from "@/src/core/learner/time-budget.ts";
+import { DEFAULT_TIME_LIMIT, type LearnerSettings, type TimeLimitSettings } from "@/src/core";
 import { CommitInput, SettingsRow, Toggle } from "./controls.tsx";
 
 type MinuteKey = "blockMinutes" | "breakMinutes" | "dailyMinutes" | "warnMinutes";

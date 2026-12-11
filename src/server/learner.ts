@@ -4,6 +4,7 @@
  * each session a FROZEN learner-record block.
  */
 import { stores } from "./stores.ts";
+import { currentTimeNote } from "./time-limit.ts";
 import { graderTrustStore, learnerOverridesStore } from "../store/learner.ts";
 import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
 import { observationsFromChat } from "../core/learner/observations.ts";
@@ -20,6 +21,8 @@ export interface LearnerPorts {
 	writeOverrides(overrides: LearnerOverrides): void;
 	/** "provider/model" ids that failed the grader capability check. */
 	lowTrustGraders?(): ReadonlySet<string>;
+	/** Camino propio: this turn's time-limit note (warning/closing), if any. */
+	timeNote?(): string | undefined;
 	now(): number;
 }
 
@@ -68,7 +71,8 @@ export function createLearnerService(ports: LearnerPorts) {
 			const all = observations();
 			const session = all.filter((o) => o.sessionId === chatId).sort((a, b) => a.ts - b.ts);
 			const r = recommend(deriveLearnerState(all, ports.now(), ports.readOverrides(), { lowTrustGraders: ports.lowTrustGraders?.() }), session, ports.now());
-			return r ? renderRecommendation(r) : undefined;
+			const notes = [r ? renderRecommendation(r) : undefined, ports.timeNote?.()].filter((n): n is string => !!n);
+			return notes.length ? notes.join("\n\n") : undefined;
 		},
 		updateOverrides(patch: LearnerOverrides): LearnerOverrides {
 			const next = mergeLearnerOverrides(ports.readOverrides(), patch);
@@ -88,5 +92,6 @@ export const learner: LearnerService = createLearnerService({
 	readOverrides: () => learnerOverridesStore.read(),
 	writeOverrides: (o) => learnerOverridesStore.write(o),
 	lowTrustGraders: () => new Set(Object.entries(graderTrustStore.read()).filter(([, e]) => e.lowTrust).map(([id]) => id)),
+	timeNote: () => currentTimeNote(),
 	now: () => Date.now(),
 });

@@ -2,6 +2,7 @@
  * behind #451's floating companion. One thread per explanation/check segment.
  * Every main request captures new raw activity across all threads. Delivery
  * is append-only; a live helper never delays the teacher. */
+import { timeGate } from "./time-limit.ts";
 import { emit } from "../core/events.ts";
 import type { ChatRecord, SideChatMessage, SideChatThread } from "../core/contracts.ts";
 import type { ChatStore } from "../core/ports.ts";
@@ -34,6 +35,8 @@ export interface SideChatDeps {
 	engineFor: (record: ChatRecord) => Promise<SideEngine | Response>;
 	instructions: () => string;
 	beforeAsk?: (chatId: string) => Promise<void>;
+	/** Camino propio: the optional study-limit gate (null = allowed). */
+	timeGate?: (kind: "new-input") => Response | null;
 }
 interface SideRun {
 	controller: AbortController;
@@ -123,6 +126,9 @@ export function createSideChatService(deps: SideChatDeps): SideChatService {
 		if (!initial) return Response.json({ error: "Unknown chat" }, { status: 404 });
 		// LH2: a no-net session is unaided work — no side helper.
 		if (initial.noNet) return Response.json({ error: "Sesión sin red: el chat lateral está desactivado." }, { status: 409 });
+		// Camino propio: the optional study limit refuses new side questions in rest.
+		const refused = deps.timeGate?.("new-input");
+		if (refused) return refused;
 		const engine = await deps.engineFor(initial);
 		if (engine instanceof Response) return engine;
 		// No awaits between reading, deduplicating, saving and registration.
@@ -281,5 +287,6 @@ async function productionEngineFor(record: ChatRecord): Promise<SideEngine | Res
 interface SideChatGlobal { __lhSideChatService?: SideChatService }
 export const sideChats: SideChatService = ((globalThis as typeof globalThis & SideChatGlobal).__lhSideChatService ??= createSideChatService({
 	chatStore: stores.chatStore, engineFor: productionEngineFor, beforeAsk: awaitCompaction,
+	timeGate: (kind) => timeGate(kind),
 	instructions: () => composeSideChatInstructions(effectiveSettings().agent.prompts),
 }));

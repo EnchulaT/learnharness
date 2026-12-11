@@ -18,6 +18,7 @@ export * from "./jobs.ts";
 export { prepareSubmissionImages, prepareSubmissionImageChannels } from "./submission-images.ts";
 export * from "./stores.ts";
 export { learner } from "./learner.ts";
+export { currentTimeBudget, timeGate, timeNote, type TimeGateKind } from "./time-limit.ts";
 export { LearnerOverridesError, parseLearnerOverrides } from "../core/learner/overrides.ts";
 export { graderCheckDeps, graderCheckEngine, runGraderCheck } from "./grader-check.ts";
 export { refreshWorkerRequestAdmission } from "../agent/worker-request-admission.ts";

@@ -1,4 +1,5 @@
 import type { Usage } from "@earendil-works/pi-ai";
+import { timeGate, type TimeGateKind } from "./time-limit.ts";
 import { learner } from "./learner.ts";
 import {
 	createPracticeAgent,
@@ -240,6 +241,13 @@ export async function handleChatInput(
 	const initialRecord = stores.chatStore.getChat(chatId);
 	if (!initialRecord) {
 		return Response.json({ error: "Unknown chat" }, { status: 404 });
+	}
+	// Camino propio: the optional study limit. Background steers/continue and
+	// dismissals are never gated; answers to a pending item survive the soft close.
+	const timeKind = timeGateKindFor(input);
+	if (timeKind) {
+		const refused = timeGate(timeKind);
+		if (refused) return refused;
 	}
 	let record = initialRecord;
 
@@ -1025,5 +1033,22 @@ export async function handleChatInput(
 				releaseOwnership();
 			}
 		}
+	}
+}
+
+/** The time-gate class of an input, or undefined when it is never gated. */
+function timeGateKindFor(input: TurnInput): TimeGateKind | undefined {
+	switch (input.type) {
+		case "answer":
+		case "thinking":
+		case "plugin-question-answer":
+		case "plugin-problem-submission":
+			return "pending-answer";
+		case "text":
+		case "retry":
+		case "next":
+			return "new-input";
+		default:
+			return undefined;
 	}
 }
