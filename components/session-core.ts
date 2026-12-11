@@ -1019,6 +1019,14 @@ export class SessionModel {
 				settleDelivery();
 				throw new Error("A turn is already running — try again in a moment.");
 			}
+			if (res.status === 423) {
+				// Camino propio: the study limit refused the input — refresh the
+				// view's budget (rest screen) and show the server's Spanish copy.
+				settleDelivery();
+				if (typeof window !== "undefined") window.dispatchEvent(new Event("lh-time-limit"));
+				const refusal = (await res.json().catch(() => null)) as { error?: unknown } | null;
+				throw new Error(typeof refusal?.error === "string" ? refusal.error : "Descanso.");
+			}
 			if (!res.ok) {
 				settleDelivery();
 				// Keep model/key refusal envelopes verbatim: the page's refusal

@@ -23,7 +23,7 @@ const HEADER = "## Time (computed by the app)\n\n";
 /** The request-tail note for the agent (English), or undefined when nothing applies. */
 export function timeNote(budget: TimeBudget, s: TimeLimitSettings): string | undefined {
 	if (budget.state === "warning") {
-		const left = Math.max(1, Math.round(s.blockMinutes - budget.blockUsedMin));
+		const left = budget.minutesLeft ?? Math.max(1, Math.round(s.blockMinutes - budget.blockUsedMin));
 		return `${HEADER}About ${left} minute${left === 1 ? "" : "s"} left in this block. Finish the current item; do not open new material.`;
 	}
 	if (budget.state === "closing") {

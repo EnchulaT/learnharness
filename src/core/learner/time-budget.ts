@@ -29,6 +29,8 @@ export interface TimeBudget {
 	dayUsedMin: number;
 	resumesAt?: number;
 	closingSince?: number;
+	/** In `warning`: whole minutes left in the block (at least 1). */
+	minutesLeft?: number;
 }
 
 const MIN = 60_000;
@@ -143,6 +145,8 @@ export function timeBudget(
 		if (dayOver) return { state: "dayDone", ...base, resumesAt: nextDayStart(now) };
 		return { state: "resting", ...base, resumesAt: (blockEnd ?? now) + s.breakMinutes * MIN };
 	}
-	if (blockUsedMs >= (s.blockMinutes - s.warnMinutes) * MIN) return { state: "warning", ...base };
+	if (blockUsedMs >= (s.blockMinutes - s.warnMinutes) * MIN) {
+		return { state: "warning", ...base, minutesLeft: Math.max(1, Math.round(s.blockMinutes - blockUsedMs / MIN)) };
+	}
 	return { state: "open", ...base };
 }

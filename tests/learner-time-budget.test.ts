@@ -24,6 +24,7 @@ describe("timeBudget", () => {
 		const b = timeBudget(every(0, 54), T10 + 54 * MIN, ON);
 		assert.equal(b.state, "warning");
 		assert.ok(b.blockUsedMin >= 54 && b.blockUsedMin < 56, String(b.blockUsedMin));
+		assert.equal(b.minutesLeft, 5);
 	});
 
 	it("a short session stays open", () => {

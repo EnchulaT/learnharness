@@ -7,6 +7,7 @@
  */
 import { DEFAULT_TIME_LIMIT, type LearnerSettings, type TimeLimitSettings } from "@/src/core";
 import { CommitInput, SettingsRow, Toggle } from "./controls.tsx";
+import { requestWarningPermission } from "@/components/time-limit";
 
 type MinuteKey = "blockMinutes" | "breakMinutes" | "dailyMinutes" | "warnMinutes";
 
@@ -20,11 +21,11 @@ const ROWS: readonly { key: MinuteKey; label: string }[] = [
 export function TimeLimitSection({
 	learner,
 	onSectionChange,
-	onEnable,
+	onEnable = requestWarningPermission,
 }: {
 	learner: LearnerSettings | undefined;
 	onSectionChange: (next: LearnerSettings) => boolean | Promise<boolean>;
-	/** Called when the user switches the limit on (asks for notification permission). */
+	/** Called when the user switches the limit on (default: ask for notification permission). */
 	onEnable?: () => void;
 }) {
 	const stored: Partial<TimeLimitSettings> = learner?.timeLimit ?? {};
