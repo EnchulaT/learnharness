@@ -26,6 +26,8 @@ import {
 	resolveCorrect,
 	toolQuestionKind,
 	parseAskInput,
+	transcriptionAskInput,
+	transcriptionPrefill,
 	parseQuizInput,
 	parseExplainInput,
 	toggleOption,
@@ -168,7 +170,7 @@ export function questionCardStandIn(doc: Document, c: QuestionCardContent): { qu
 export interface QuestionDockProps {
 	/** Private click-time view read: no draft save or dictation flush. */
 	viewReader?: ViewReaderRef<NativeQuestionViewState>;
-	toolName: "quiz" | "probe" | "ask_user_question" | "explain" | "recall";
+	toolName: "quiz" | "probe" | "ask_user_question" | "explain" | "recall" | "transcribe_submission";
 	toolCallId: string;
 	input: QuizToolInput | AskToolInput | ExplainToolInput;
 	/** Collapse state, owned by the DockOverlay (it drives the shell's height morph). */
@@ -242,8 +244,10 @@ export function QuestionDock({
 	// teach twins for every dock concern — parse dispatch, labels, kinds:
 	// the probe quiz ("probe") is quiz-shaped, the probe free-recall
 	// ("recall") is explain-shaped. Old records keep the teach names.
+	// A task-delivery transcription (camino propio) is ask-shaped: free text
+	// prefilled with the AI's reading, which the learner corrects and confirms.
 	const canonical =
-		toolName === "probe" ? "quiz" : toolName === "recall" ? "explain" : toolName;
+		toolName === "probe" ? "quiz" : toolName === "recall" ? "explain" : toolName === "transcribe_submission" ? "ask_user_question" : toolName;
 	// The chip's display name carries the tool's OWN name (owner
 	// 2026-10-09): probe-phase questions label Probe/Recall in the
 	// composer; teach tools keep the standing labels.
@@ -255,7 +259,11 @@ export function QuestionDock({
 	// anything that slips through renders the quiet fallback, never a
 	// crash on `.map` over model-authored bytes.
 	const parsed = useMemo(() =>
-		canonical === "quiz" ? parseQuizInput(input) : canonical === "explain" ? parseExplainInput(input) : parseAskInput(input), [canonical, input]);
+		canonical === "quiz" ? parseQuizInput(input) : canonical === "explain" ? parseExplainInput(input)
+			: toolName === "transcribe_submission" ? transcriptionAskInput(input) : parseAskInput(input), [canonical, toolName, input]);
+	const draft = initialDraft ?? (toolName === "transcribe_submission"
+		? { selection: emptyDockSelection(), thinking: "", other: "", text: transcriptionPrefill(input), confidenceIndex: DEFAULT_CONFIDENCE_INDEX }
+		: undefined);
 	if (!parsed) {
 		return <MalformedQuestion />;
 	}
@@ -291,7 +299,7 @@ export function QuestionDock({
 					onPrepareSubmission={onPrepareSubmission}
 					hasPendingInput={hasPendingInput}
 					preparing={preparing}
-					initialDraft={initialDraft}
+					initialDraft={draft}
 					onSaveDraft={onSaveDraft}
 					onEscape={onEscape}
 					workingRef={workingRef}

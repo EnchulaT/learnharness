@@ -89,6 +89,8 @@ export interface TaskSubmission {
 	/** The learner-confirmed text (transcribed from a photo or pasted, then confirmed). */
 	text: string;
 	transcribed: boolean;
+	/** The transcribe_submission call this text was confirmed in (one review per transcription). */
+	transcriptionId?: string;
 	source?: { reference: string; craap: CraapRecord; verdict: string };
 }
 

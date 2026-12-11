@@ -2990,7 +2990,7 @@ export function DockOverlay({
 							) : pending ? (
 								<QuestionDock
 									viewReader={nativeViewReader}
-									toolName={pending.tool as "quiz" | "probe" | "ask_user_question" | "explain" | "recall"}
+									toolName={pending.tool as "quiz" | "probe" | "ask_user_question" | "explain" | "recall" | "transcribe_submission"}
 									toolCallId={pending.toolCallId}
 									input={pending.input as never}
 									expanded={expanded}

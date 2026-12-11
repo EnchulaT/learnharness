@@ -56,6 +56,8 @@ export const QUESTION_TOOLS = [
 	"ask_user_question",
 	"explain",
 	"recall",
+	// Camino propio: the learner confirms the transcription of a task delivery (ask-shaped).
+	"transcribe_submission",
 ] as const;
 
 /** The tool→kind map (the dock's own fold, named once — the dismissal

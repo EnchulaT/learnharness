@@ -121,6 +121,25 @@ export function parseExplainInput(input: unknown): ExplainToolInput | undefined 
 	return cleaned;
 }
 
+/** Camino propio: the confirmed-transcription question. The model sends
+ *  { taskId, text }; the dock shows it as a free-text question whose answer
+ *  field starts with `text`, so the learner corrects and confirms it. */
+export const TRANSCRIBE_TOOL = "transcribe_submission";
+export const TRANSCRIBE_PROMPT = "¿Esto es lo que escribiste? Corrige lo que haya leído mal y confirma.";
+
+export function transcriptionAskInput(input: unknown): AskToolInput | undefined {
+	const healed = healEncodedArguments(input, askInputSchema) as Record<string, unknown> | undefined;
+	const raw = input !== null && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : healed;
+	if (!raw || typeof raw.taskId !== "string" || typeof raw.text !== "string" || !raw.text.trim()) return undefined;
+	return { question: TRANSCRIBE_PROMPT, details: "Es tu entrega tal como la leí. Lo que confirmes es lo que se revisa." };
+}
+
+/** The text the dock prefills for a transcription question. */
+export function transcriptionPrefill(input: unknown): string {
+	const raw = input !== null && typeof input === "object" ? (input as { text?: unknown }) : {};
+	return typeof raw.text === "string" ? raw.text : "";
+}
+
 /** One display-validity decision for dock authority and recovery. Does not
  * mutate the recorded input or invent missing authoring fields. */
 export function parseQuestionInput(tool: string, input: unknown): QuizToolInput | AskToolInput | ExplainToolInput | undefined {
@@ -128,6 +147,7 @@ export function parseQuestionInput(tool: string, input: unknown): QuizToolInput 
 		case "quiz": case "probe": return parseQuizInput(input);
 		case "explain": case "recall": return parseExplainInput(input);
 		case "ask_user_question": return parseAskInput(input);
+		case TRANSCRIBE_TOOL: return transcriptionAskInput(input);
 		default: return undefined;
 	}
 }

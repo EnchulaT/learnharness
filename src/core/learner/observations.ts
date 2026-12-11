@@ -31,7 +31,6 @@ export function normalizeKcTag(raw: unknown): KcTag | undefined {
 	return { id, label, kind };
 }
 
-const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -123,8 +122,8 @@ export function observationsFromChat(chat: {
 					const answer = typeof qid === "string" ? answers.get(qid) : undefined;
 					if (!q || !answer || graded.has(q.id) || (q.name !== "recall" && q.name !== "explain")) continue;
 					graded.add(q.id);
-					const said = squash([answer.details.text, answer.details.thinking, answer.details.note].filter((x) => typeof x === "string").join(" "));
-					const quote = typeof args.quote === "string" ? squash(args.quote) : "";
+					const said = normalizeForQuote([answer.details.text, answer.details.thinking, answer.details.note].filter((x) => typeof x === "string").join(" "));
+					const quote = typeof args.quote === "string" ? normalizeForQuote(args.quote) : "";
 					const grader = message as { provider?: unknown; model?: unknown };
 					out.push({
 						...base(q.arguments, q.name as ObservationSource, answer.ts),
