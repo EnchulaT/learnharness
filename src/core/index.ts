@@ -114,6 +114,6 @@ export type * from "./plugin-ui.ts";
 export type * from "./plugin-tree.ts";
 export * from "./plugin-agents.ts";
 // LH2 learner engine (pure): types and constants the browser panel needs.
-export { KC_KINDS, type KcKind, type KcTag, type Observation, type LearnerOverrides } from "./learner/types.ts";
+export { KC_KINDS, type KcKind, type KcTag, type Observation, type LearnerOverrides, type OpenQuestion } from "./learner/types.ts";
 export type { KcState, LearnerState, Calibration } from "./learner/state.ts";
 export { DEFAULT_TIME_LIMIT, type TimeBudget, type TimeLimitSettings, type TimeState } from "./learner/time-budget.ts";

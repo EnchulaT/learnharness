@@ -3,7 +3,9 @@
  * observations (cached per chat by updatedAt), derive the state, and hand
  * each session a FROZEN learner-record block.
  */
+import { randomUUID } from "node:crypto";
 import { stores } from "./stores.ts";
+import { DAY_MS, REVISIT_DAYS } from "../core/learner/params.ts";
 import { currentTimeNote } from "./time-limit.ts";
 import { graderTrustStore, learnerOverridesStore, learnerQuestionsStore } from "../store/learner.ts";
 import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
@@ -69,6 +71,30 @@ export function createLearnerService(ports: LearnerPorts) {
 		state,
 		/** The agents' port onto the learner's notebook (and, later, tasks). */
 		work,
+		/** The notebook as the learner sees it in Progreso. */
+		listQuestions,
+		/** Progreso → "Anotar pregunta": a learner question, back in REVISIT_DAYS. */
+		addQuestion(text: string): OpenQuestion {
+			const now = ports.now();
+			const q: OpenQuestion = { id: `q_${randomUUID().slice(0, 8)}`, text: text.trim(), createdAt: now, origin: "learner", status: "open", revisitAt: now + REVISIT_DAYS * DAY_MS };
+			work.saveQuestion(q);
+			return q;
+		},
+		/** Progreso edits: text, status (the learner decides), revisit date. null = unknown id. */
+		patchQuestion(id: string, patch: { text?: string; status?: OpenQuestion["status"]; revisitAt?: number }): OpenQuestion | null {
+			const q = listQuestions().find((x) => x.id === id);
+			if (!q) return null;
+			const next: OpenQuestion = { ...q };
+			if (patch.text !== undefined) next.text = patch.text.trim();
+			if (patch.revisitAt !== undefined) next.revisitAt = patch.revisitAt;
+			if (patch.status !== undefined && patch.status !== q.status) {
+				next.status = patch.status;
+				if (patch.status === "answered") next.answeredAt = ports.now();
+				else delete next.answeredAt;
+			}
+			work.saveQuestion(next);
+			return next;
+		},
 		/** GET /api/learner?export=1 — everything the record holds. */
 		exportRecord() {
 			return { exportedAt: new Date(ports.now()).toISOString(), observations: observations(), state: state(), questions: listQuestions() };

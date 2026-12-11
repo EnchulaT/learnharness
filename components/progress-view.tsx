@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { HostDialog } from "@/components/host-dialog";
-import { KC_KINDS, type KcKind, type KcState, type LearnerState } from "@/src/core";
+import { KC_KINDS, type KcKind, type KcState, type LearnerState, type OpenQuestion } from "@/src/core";
 
 export const LEVEL_LABELS = ["Visto", "Entendido hoy", "Retenido", "Transferido cerca", "Transferido lejos"] as const;
 const KIND_LABELS: Record<KcKind, string> = {
@@ -30,11 +30,67 @@ export function noNetSeedText(kcs: readonly KcState[]): string {
 		"Veredicto y solución solo al terminar cada problema.";
 }
 
+/** Camino propio, Parte 3 — "Preguntas abiertas": the learner's notebook.
+ *  Due questions first, each with "¿Ya puedes responder esto?". The learner
+ *  decides when a question is answered; nothing here answers it for them. */
+export function QuestionsSection({ questions, now, onAdd, onEdit, onStatus }: {
+	questions: readonly OpenQuestion[];
+	now: number;
+	onAdd?: (text: string) => void;
+	onEdit?: (id: string, text: string) => void;
+	onStatus?: (id: string, status: OpenQuestion["status"]) => void;
+}) {
+	const [draft, setDraft] = useState("");
+	const open = questions.filter((q) => q.status === "open");
+	const isDue = (q: OpenQuestion) => q.revisitAt !== undefined && q.revisitAt <= now;
+	const due = open.filter(isDue).sort((a, b) => a.revisitAt! - b.revisitAt!);
+	const rest = open.filter((q) => !isDue(q)).sort((a, b) => b.createdAt - a.createdAt);
+	const answered = questions.filter((q) => q.status === "answered");
+	const add = () => { const t = draft.trim(); if (t) { onAdd?.(t); setDraft(""); } };
+	return (
+		<section data-testid="progress-questions">
+			<h3 className="font-medium">Preguntas abiertas</h3>
+			<p className="text-xs text-muted-foreground">Tus dudas, guardadas para volver a ellas. Las respondes tú, con tus palabras.</p>
+			<ul className="mt-2 flex flex-col gap-2">
+				{[...due, ...rest].map((q) => (
+					<li key={q.id} data-testid={`question-${q.id}`} className="rounded-md border px-3 py-2">
+						{isDue(q) && <p className="text-xs font-medium">¿Ya puedes responder esto?</p>}
+						<input aria-label="Editar pregunta" defaultValue={q.text} className="w-full bg-transparent"
+							onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== q.text) onEdit?.(q.id, v); }} />
+						<div className="mt-1 flex gap-3 text-xs">
+							<button type="button" onClick={() => onStatus?.(q.id, "answered")} className="text-muted-foreground hover:text-foreground">Ya la respondí</button>
+							<button type="button" onClick={() => onStatus?.(q.id, "dropped")} className="text-muted-foreground hover:text-foreground">Descartar</button>
+						</div>
+					</li>
+				))}
+			</ul>
+			<div className="mt-2 flex gap-2">
+				<input aria-label="Nueva pregunta" value={draft} placeholder="Escribe una pregunta tuya…" onChange={(e) => setDraft(e.currentTarget.value)}
+					onKeyDown={(e) => { if (e.key === "Enter") add(); }} className="flex-1 rounded-md border bg-transparent px-2 py-1" />
+				<button type="button" data-testid="question-add" onClick={add} disabled={!draft.trim()} className="rounded-md border px-3 py-1 transition-colors hover:bg-accent disabled:opacity-40">Anotar pregunta</button>
+			</div>
+			{answered.length > 0 && (
+				<details className="mt-2 text-xs">
+					<summary className="cursor-pointer text-muted-foreground">Respondidas ({answered.length})</summary>
+					<ul className="mt-1 flex flex-col gap-1">
+						{answered.map((q) => (
+							<li key={q.id}>{q.text}{q.answerNote && <span className="text-muted-foreground"> — “{q.answerNote}”</span>}
+								<button type="button" onClick={() => onStatus?.(q.id, "open")} className="ml-2 text-muted-foreground hover:text-foreground">Reabrir</button></li>
+						))}
+					</ul>
+				</details>
+			)}
+		</section>
+	);
+}
+
 /** GET /api/learner → graders (src/store/learner.ts GraderTrust; the browser cannot import the store). */
 export type GraderTrustView = Record<string, { kappa: number; agreement: number; lowTrust: boolean; validItems: number; testedAt: string }>;
 
-export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck, onRename, onKind, onReset, onReview, onExport, onNoNet }: {
+export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck, onRename, onKind, onReset, onReview, onExport, onNoNet, notebook }: {
 	state: LearnerState;
+	/** Camino propio: the open-question notebook section (absent = not shown). */
+	notebook?: React.ComponentProps<typeof QuestionsSection>;
 	graders?: GraderTrustView;
 	graderStatus?: string;
 	onGraderCheck?: () => void;
@@ -138,6 +194,7 @@ export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck,
 					</section>
 				</>
 			)}
+			{notebook && <QuestionsSection {...notebook} />}
 			<section data-testid="progress-grader" className="text-xs">
 				<h3 className="text-sm font-medium">Calificador</h3>
 				<p className="text-muted-foreground">Las respuestas abiertas las califica el modelo. Esta prueba compara sus notas con 12 respuestas ya calificadas; por debajo de κ 0,6 sus notas abiertas dejan de subir niveles.</p>
@@ -175,19 +232,25 @@ export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
 	const [graders, setGraders] = useState<GraderTrustView>({});
 	const [graderStatus, setGraderStatus] = useState<string | undefined>();
 	const [error, setError] = useState("");
+	const [questions, setQuestions] = useState<{ now: number; questions: OpenQuestion[] }>({ now: 0, questions: [] });
 	const load = useCallback(async () => {
 		try {
-			const res = await fetch("/api/learner");
+			const [res, qres] = await Promise.all([fetch("/api/learner"), fetch("/api/learner/questions")]);
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const body = (await res.json()) as { state: LearnerState; graders?: GraderTrustView };
 			setState(body.state);
 			setGraders(body.graders ?? {});
+			if (qres.ok) setQuestions((await qres.json()) as { now: number; questions: OpenQuestion[] });
 			setError("");
 		} catch (e) { setError(e instanceof Error ? e.message : String(e)); }
 	}, []);
 	useEffect(() => { if (open) void load(); }, [open, load]);
 	const patch = async (body: unknown) => {
 		await fetch("/api/learner/overrides", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+		await load();
+	};
+	const question = async (method: "POST" | "PATCH", body: unknown) => {
+		await fetch("/api/learner/questions", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 		await load();
 	};
 	const checkGrader = async () => {
@@ -210,7 +273,13 @@ export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
 					onReset={() => void patch({ resetAt: Date.now() })}
 					onExport={() => { window.location.href = "/api/learner?export=1"; }}
 					onReview={() => onReviewStart(reviewSeedText(state.due))}
-					onNoNet={() => onNoNetStart(noNetSeedText(state.kcs))} />
+					onNoNet={() => onNoNetStart(noNetSeedText(state.kcs))}
+					notebook={{
+						...questions,
+						onAdd: (text) => void question("POST", { text }),
+						onEdit: (id, text) => void question("PATCH", { id, text }),
+						onStatus: (id, status) => void question("PATCH", { id, status }),
+					}} />
 			) : (
 				<div className="rounded-xl border bg-card p-6 text-sm">{error ? `No se pudo cargar el registro: ${error}` : "Cargando…"}</div>
 			)}
