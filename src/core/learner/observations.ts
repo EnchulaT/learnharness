@@ -35,6 +35,12 @@ const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+/** Quote matching: lowercase, accents stripped, whitespace collapsed, trimmed.
+ *  "Reflexión  sobre" and "reflexion sobre" compare equal. */
+export function normalizeForQuote(s: string): string {
+	return fold(s).replace(/\s+/g, " ").trim();
+}
+
 /** Common Spanish/English words that never identify an idea. */
 const STOP_WORDS = new Set([
 	"para", "como", "sobre", "entre", "desde", "hasta", "pero", "porque", "cuando", "donde", "cada", "este", "esta", "estos", "estas", "esto", "otro", "otra", "todo", "toda", "tipo", "forma", "caso",

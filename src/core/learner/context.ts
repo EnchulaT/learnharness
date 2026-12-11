@@ -5,6 +5,7 @@
  */
 import { CONTEXT_MAX_KCS, DAY_MS, WARMUP_MAX } from "./params.ts";
 import type { KcState, LearnerState } from "./state.ts";
+import type { OpenQuestion } from "./types.ts";
 
 /** Suggested playbook per kind (teacher/07-playbooks.md); P4/P6/P7 come from the agent's own classification. */
 export const PLAYBOOK_BY_KIND = { recall: "P3", execute: "P2", explain: "P1", recognize_when: "P5", compose: "P5" } as const;
@@ -17,13 +18,21 @@ function line(k: KcState): string {
 		(k.lapses ? ` · lapses ${k.lapses}` : "") + (errors ? ` · errors: ${errors}` : "");
 }
 
-export function renderLearnerContext(state: LearnerState, now: number, opts: { noNet?: boolean } = {}): string {
+function questionsSection(qs: readonly OpenQuestion[] | undefined, now: number): string | undefined {
+	if (!qs?.length) return undefined;
+	return "### Open questions from the learner's notebook (offer due ones: \"can you answer this now?\" — never answer them for the learner)\n" +
+		qs.map((q) => `- \`${q.id}\` · ${q.text}` + (q.revisitAt !== undefined && q.revisitAt <= now ? " · due" : "") + (q.kcIds?.length ? ` · skills: ${q.kcIds.join(", ")}` : "")).join("\n");
+}
+
+export function renderLearnerContext(state: LearnerState, now: number, opts: { noNet?: boolean; questions?: readonly OpenQuestion[] } = {}): string {
 	const parts = ["## Learner record (computed by the app from past sessions — do not contradict it)"];
 	if (opts.noNet) {
 		parts.push("**This is a no-net session.** No hints, no nudges, no comments on partial attempts. The learner works alone; give the verdict and the solution only when they conclude or ask to end the problem.");
 	}
 	if (state.kcs.length === 0) {
 		parts.push("No record yet. Tag every graded question and problem with `kc` so the next session can build on this one.");
+		const qs = questionsSection(opts.questions, now);
+		if (qs) parts.push(qs);
 		return parts.join("\n\n");
 	}
 	const due = state.due.slice(0, WARMUP_MAX);
@@ -39,6 +48,8 @@ export function renderLearnerContext(state: LearnerState, now: number, opts: { n
 		"### Known skills (reuse these ids when a question measures the same skill)\n" + known.map(line).join("\n") +
 		(state.kcs.length > known.length ? `\n(${state.kcs.length - known.length} older skills omitted.)` : ""),
 	);
+	const qs = questionsSection(opts.questions, now);
+	if (qs) parts.push(qs);
 	if (state.calibration) {
 		const pct = Math.round(state.calibration.bias * 100);
 		parts.push(`### Calibration\nOver ${state.calibration.n} rated answers the learner's confidence is ${pct >= 0 ? `${pct} points above` : `${-pct} points below`} their accuracy (Brier ${state.calibration.brier.toFixed(2)}).`);

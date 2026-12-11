@@ -1,5 +1,7 @@
 import { Type } from "typebox";
 import { recordGradeTool } from "./tools/record-grade.ts";
+import { questionNotebookTools } from "./tools/questions.ts";
+import type { LearnerWorkPort } from "../core/ports.ts";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { invalidInputResult, questionResult, serverExecute } from "./tool-execute.ts";
 import {
@@ -276,6 +278,8 @@ export interface ProberToolContext extends ProbeDoneContext {
 	 *  master switch AND the agent.graphTools toggle (settings-resolution).
 	 *  Absent = the gate is closed, no map tools (tests drive this seam). */
 	graphStore?: GraphStore;
+	/** Camino propio: the learner's notebook (and tasks). Absent = no notebook tools (tests). */
+	learnerWork?: LearnerWorkPort;
 }
 
 /** The prober's tool set: probe quiz (no nodeId) + ask + the learner-fs
@@ -346,6 +350,7 @@ export function createProberTools(
 			...done,
 			// LH2: the learner record's grading channel — always on (not a toggle).
 			record_grade: recordGradeTool(ctx),
+			...(ctx.learnerWork ? questionNotebookTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
 		});
 }
 
@@ -402,6 +407,8 @@ export interface TeacherToolContext extends PlanToolContext {
 	spawn: (job: JobRecord, input: ResearchInput | DemoInput | VisualInput | PdfInput) => void;
 	/** Retained search-status seam; research dispatch is available keylessly. */
 	searchAvailable?: () => boolean;
+	/** Camino propio: the learner's notebook (and tasks). Absent = no notebook tools (tests). */
+	learnerWork?: LearnerWorkPort;
 }
 
 /**
@@ -464,6 +471,7 @@ export function createTeacherTools(
 			show_image: createShowImageTool(ctx),
 			// LH2: the learner record's grading channel — always on.
 			record_grade: recordGradeTool(ctx),
+			...(ctx.learnerWork ? questionNotebookTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
 			...planTools(ctx),
 			...jobTools({ chatId: ctx.chatId, jobStore: ctx.jobStore, spawn: ctx.spawn, searchAvailable: ctx.searchAvailable }),
 		},

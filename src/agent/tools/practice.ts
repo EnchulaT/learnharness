@@ -14,6 +14,8 @@
  * (prompts/practice/10-doctrine.md).
  */
 
+import { questionNotebookTools } from "./questions.ts";
+import type { LearnerWorkPort } from "../../core/ports.ts";
 import { Type, type Static } from "typebox";
 import { practiceProblemInputSchema } from "../../core/practice-problems.ts";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
@@ -36,6 +38,8 @@ import { healEncodedArguments, healToolRecord } from "./heal.ts";
 export interface PracticeToolContext {
 	chatId: string;
 	chatStore: { getChat(id: string): { messages: LhMessage[]; kind?: string } | null } & Partial<Pick<ChatStore, "saveImageSnapshot">>;
+	/** Camino propio: the learner's notebook (and tasks). Absent = no notebook tools (tests). */
+	learnerWork?: LearnerWorkPort;
 	/** The WHOLE-graph node list, read fresh per pose (owner round 9 — the
 	 *  mastery-trace contract): targets validate against every proposition,
 	 *  not just the session's picks, so pickless sessions and future
@@ -217,6 +221,7 @@ export function practiceTools(ctx: PracticeToolContext, gate: PracticeGate = cre
 		...(jobs?.research ? { research: jobs.research } : {}),
 		...(jobs ? { pdf: jobs.pdf! } : {}),
 		...(ctx.graph ? proberGraphTools(ctx.graph) : {}),
+		...(ctx.learnerWork ? questionNotebookTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
 		...(ctx.chatStore?.saveImageSnapshot
 			? { show_image: createShowImageTool({ chatId: ctx.chatId, chatStore: { saveImageSnapshot: ctx.chatStore.saveImageSnapshot.bind(ctx.chatStore) }, canAnnotate: false }) }
 			: {}),

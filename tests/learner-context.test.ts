@@ -51,3 +51,17 @@ describe("learner overrides", () => {
 		assert.deepEqual(merged, { resetAt: 5, kcs: { a: { label: "A", kind: "recall" }, b: { label: "B" } } });
 	});
 });
+
+describe("renderLearnerContext — notebook questions", () => {
+	const q = (id: string, text: string) => ({ id, text, createdAt: 0, origin: "learner" as const, status: "open" as const });
+	it("lists the given questions in order under their own heading", () => {
+		const text = renderLearnerContext(state([kc(1)]), 0, { questions: [q("q2", "¿Primera?"), q("q1", "¿Segunda?")] });
+		assert.match(text, /### Open questions from the learner's notebook/);
+		assert.ok(text.indexOf("¿Primera?") < text.indexOf("¿Segunda?"));
+		assert.match(text, /`q2`/);
+	});
+	it("omits the section when there are none, even with no record yet", () => {
+		assert.doesNotMatch(renderLearnerContext(state([kc(1)]), 0, { questions: [] }), /Open questions/);
+		assert.match(renderLearnerContext(state([]), 0, { questions: [q("q1", "¿Algo?")] }), /¿Algo\?/);
+	});
+});

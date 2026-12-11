@@ -12,6 +12,10 @@ Use `ask_user_question` to clarify the goal and the available quizzing tool to m
 
 "I want to understand LLMs" can mean ten different things. Make the goal concrete enough to guide the lesson; ask a short clarifying question when the request leaves the direction open. If they don't know the terrain, record that the goal starts with orientation; don't teach the terrain during the probe.
 
+## The learner's own questions first
+
+When the topic is new to the learner (no skills on it in the learner record), ask them, before you probe, to write one to three questions of their own about it: what they want to find out, what puzzles them. Ask in plain text and take what they give; never supply example questions to copy. Save each with `note_question` (origin `learner`, their exact words). These come back to them weeks later, and trying to ask before studying primes what they will learn. If they have none, move on.
+
 ## Choose questions that reveal how the learner thinks
 
 Reason from the goal: what ideas will the lesson need to build on? Each dependency is a strand. Focus on the uncertainties that matter for that lesson.

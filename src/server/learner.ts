@@ -13,7 +13,7 @@ import { renderLearnerContext } from "../core/learner/context.ts";
 import { recommend, renderRecommendation } from "../core/learner/policy.ts";
 import { mergeLearnerOverrides } from "../core/learner/overrides.ts";
 import type { LearnerOverrides, Observation, OpenQuestion } from "../core/learner/types.ts";
-import { upsertQuestion } from "../core/learner/questions.ts";
+import { questionsForContext, upsertQuestion } from "../core/learner/questions.ts";
 import type { LearnerWorkPort } from "../core/ports.ts";
 
 export interface LearnerPorts {
@@ -78,7 +78,11 @@ export function createLearnerService(ports: LearnerPorts) {
 			let text = frozen.get(chatId);
 			if (text === undefined) {
 				const chat = ports.getChat(chatId);
-				text = renderLearnerContext(state(), ports.now(), { noNet: chat?.noNet === true });
+				const sessionKcIds = observations().filter((o) => o.sessionId === chatId).map((o) => o.kcId);
+				text = renderLearnerContext(state(), ports.now(), {
+					noNet: chat?.noNet === true,
+					questions: questionsForContext(listQuestions(), sessionKcIds, ports.now()),
+				});
 				frozen.set(chatId, text);
 			}
 			return text;
