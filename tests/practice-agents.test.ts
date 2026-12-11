@@ -431,3 +431,16 @@ describe("practice prompt composition (own directory + the formatting appendix)"
 		assert.ok(allSegmentPaths().includes("practice/10-doctrine.md"));
 	});
 });
+
+describe("camino propio — practice composes the task doctrine and the review rubrics", () => {
+	it("includes shared/48-tasks.md and practice/30-task-review.md", () => {
+		const paths = allSegmentPaths();
+		assert.ok(paths.includes("shared/48-tasks.md"));
+		assert.ok(paths.includes("practice/30-task-review.md"));
+		const prompt = composeInstructions("practice");
+		assert.match(prompt, /## Reading and research tasks/);
+		assert.match(prompt, /## Reviewing a task delivery/);
+		assert.match(prompt, /CRAAP/);
+		assert.doesNotMatch(composeInstructions("teacher"), /## Reviewing a task delivery/);
+	});
+});

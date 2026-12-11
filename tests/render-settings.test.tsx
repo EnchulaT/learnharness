@@ -59,6 +59,7 @@ describe("SettingsDialog (the designed surface, SSR)", () => {
 			["agent", "Agent", "bot"],
 			["appearance", "Appearance", "palette"],
 			["graph", "Graph", "waypoints"],
+			["learner", "Límite de tiempo", "timer"],
 			["keyboard", "Keyboard", "keyboard"],
 			["general", "General", "settings"],
 			["core-plugins", "Core plugins", "plug"],

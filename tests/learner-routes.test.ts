@@ -98,3 +98,13 @@ it("tasks: POST /api/chats with kind practice + taskId stores it; the learner bl
 	const bad = await chatsRoute.POST(new Request("http://localhost/api/chats", { method: "POST", body: JSON.stringify({ title: "x", kind: "practice", taskId: "missing" }) }));
 	assert.equal(bad.status, 400);
 });
+
+it("tasks: a rewrite cannot be delivered before revisionAfter (the next day)", async () => {
+	learner.work.saveTask({
+		id: "t_rewrite", kind: "summary", kcIds: ["c4"], status: "revising", createdAt: Date.now(), submissions: [], reviews: [], revisionAfter: Date.now() + 3_600_000,
+		brief: { topic: "Plantas C4", guidingQuestion: "¿Por qué?", sourceType: "artículo", searchHints: [], withCraap: false },
+	});
+	const early = await chatsRoute.POST(new Request("http://localhost/api/chats", { method: "POST", body: JSON.stringify({ title: "x", kind: "practice", taskId: "t_rewrite" }) }));
+	assert.equal(early.status, 400);
+	assert.match((await early.json() as { error: string }).error, /reescritura/);
+});

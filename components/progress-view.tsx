@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { HostDialog } from "@/components/host-dialog";
-import { KC_KINDS, type KcKind, type KcState, type LearnerState, type OpenQuestion } from "@/src/core";
+import { KC_KINDS, type KcKind, type KcState, type LearnerState, type LearnerTask, type OpenQuestion } from "@/src/core";
 
 export const LEVEL_LABELS = ["Visto", "Entendido hoy", "Retenido", "Transferido cerca", "Transferido lejos"] as const;
 const KIND_LABELS: Record<KcKind, string> = {
@@ -84,10 +84,103 @@ export function QuestionsSection({ questions, now, onAdd, onEdit, onStatus }: {
 	);
 }
 
+/** The opening message of a task delivery session. */
+export function taskSeedText(task: Pick<LearnerTask, "brief">): string {
+	return `Entrega de la tarea: ${task.brief.topic}`;
+}
+
+const TASK_KIND_LABELS: Record<LearnerTask["kind"], string> = {
+	summary: "Resumen",
+	reading_card: "Ficha de lectura",
+	review: "Reseña",
+	transfer: "Llevar la idea a otro contexto",
+};
+const DAY = 86_400_000;
+const dateInput = (t: number) => {
+	const d = new Date(t);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const fromDateInput = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(y!, m! - 1, d!, 23, 59).getTime(); };
+const shortDate = (t: number) => new Date(t).toLocaleDateString("es", { day: "numeric", month: "long" });
+
+/** Camino propio, Parte 4 — "Tareas": the learner accepts or declines, delivers,
+ *  and reads the review's questions. No grades; the source is theirs to find. */
+export function TasksSection({ tasks, now, onAccept, onDecline, onDeliver, onClose }: {
+	tasks: readonly LearnerTask[];
+	now: number;
+	onAccept?: (id: string, dueAt: number) => void;
+	onDecline?: (id: string) => void;
+	onDeliver?: (task: LearnerTask) => void;
+	onClose?: (id: string) => void;
+}) {
+	const shown = tasks.filter((t) => t.status === "proposed" || t.status === "assigned" || t.status === "revising");
+	const done = tasks.filter((t) => t.status === "done");
+	return (
+		<section data-testid="progress-tasks">
+			<h3 className="font-medium">Tareas</h3>
+			<p className="text-xs text-muted-foreground">Lecturas que buscas, lees y escribes tú. Las entregas en una sesión de práctica, en foto o pegando el texto.</p>
+			{shown.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No hay tareas abiertas.</p>}
+			<ul className="mt-2 flex flex-col gap-2">
+				{shown.map((t) => <TaskItem key={t.id} task={t} now={now} onAccept={onAccept} onDecline={onDecline} onDeliver={onDeliver} onClose={onClose} />)}
+			</ul>
+			{done.length > 0 && (
+				<details className="mt-2 text-xs">
+					<summary className="cursor-pointer text-muted-foreground">Terminadas ({done.length})</summary>
+					<ul className="mt-1 flex flex-col gap-1">{done.map((t) => <li key={t.id}>{TASK_KIND_LABELS[t.kind]}: {t.brief.topic}</li>)}</ul>
+				</details>
+			)}
+		</section>
+	);
+}
+
+function TaskItem({ task: t, now, onAccept, onDecline, onDeliver, onClose }: {
+	task: LearnerTask; now: number;
+	onAccept?: (id: string, dueAt: number) => void; onDecline?: (id: string) => void;
+	onDeliver?: (task: LearnerTask) => void; onClose?: (id: string) => void;
+}) {
+	const [due, setDue] = useState(() => dateInput(now + (t.proposedDueInDays ?? 3) * DAY));
+	const last = t.reviews.at(-1);
+	const waiting = t.status === "revising" && t.revisionAfter !== undefined && t.revisionAfter > now;
+	const b = t.brief;
+	return (
+		<li data-testid={`task-${t.id}`} className="rounded-md border px-3 py-2 text-sm">
+			<p className="font-medium">{TASK_KIND_LABELS[t.kind]}: {b.topic}</p>
+			<p>Pregunta guía: {b.guidingQuestion}</p>
+			<p className="text-xs text-muted-foreground">Busca: {b.sourceType}{b.searchHints.length > 0 && ` · Pistas: ${b.searchHints.join("; ")}`}{b.withCraap && " · Evalúa la fuente con CRAAP"}</p>
+			{t.status !== "proposed" && t.dueAt !== undefined && <p className="text-xs text-muted-foreground">Para el {shortDate(t.dueAt)}</p>}
+			{t.status === "revising" && last && (
+				<div className="mt-1 text-xs">
+					<p className="font-medium">Preguntas para tu reescritura</p>
+					<ul className="list-disc pl-4">{last.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+				</div>
+			)}
+			<div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+				{t.status === "proposed" ? (
+					<>
+						<label className="flex items-center gap-1">Para el
+							<input type="date" aria-label="Fecha de entrega" value={due} min={dateInput(now)} onChange={(e) => setDue(e.currentTarget.value)} className="rounded-md border bg-transparent px-1" />
+						</label>
+						<button type="button" onClick={() => onAccept?.(t.id, fromDateInput(due))} className="rounded-md border px-3 py-1 transition-colors hover:bg-accent">Aceptar</button>
+						<button type="button" onClick={() => onDecline?.(t.id)} className="text-muted-foreground hover:text-foreground">Rechazar</button>
+					</>
+				) : (
+					<>
+						<button type="button" disabled={waiting} onClick={() => onDeliver?.(t)} className="rounded-md border px-3 py-1 transition-colors hover:bg-accent disabled:opacity-40">Entregar</button>
+						{waiting && <span className="text-muted-foreground">La reescritura se entrega a partir de mañana.</span>}
+						<button type="button" onClick={() => onClose?.(t.id)} className="text-muted-foreground hover:text-foreground">Cerrar</button>
+					</>
+				)}
+			</div>
+		</li>
+	);
+}
+
 /** GET /api/learner → graders (src/store/learner.ts GraderTrust; the browser cannot import the store). */
 export type GraderTrustView = Record<string, { kappa: number; agreement: number; lowTrust: boolean; validItems: number; testedAt: string }>;
 
-export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck, onRename, onKind, onReset, onReview, onExport, onNoNet, notebook }: {
+export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck, onRename, onKind, onReset, onReview, onExport, onNoNet, notebook, tasks }: {
+	/** Camino propio: the Tareas section (absent = not shown). */
+	tasks?: React.ComponentProps<typeof TasksSection>;
 	state: LearnerState;
 	/** Camino propio: the open-question notebook section (absent = not shown). */
 	notebook?: React.ComponentProps<typeof QuestionsSection>;
@@ -194,6 +287,7 @@ export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck,
 					</section>
 				</>
 			)}
+			{tasks && <TasksSection {...tasks} />}
 			{notebook && <QuestionsSection {...notebook} />}
 			<section data-testid="progress-grader" className="text-xs">
 				<h3 className="text-sm font-medium">Calificador</h3>
@@ -225,22 +319,26 @@ export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck,
 	);
 }
 
-export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
+export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart, onTaskStart }: {
 	open: boolean; onClose: () => void; onReviewStart: (seed: string) => void; onNoNetStart: (seed: string) => void;
+	/** Camino propio: deliver a task (a practice session carrying its id). */
+	onTaskStart?: (task: LearnerTask) => void;
 }) {
 	const [state, setState] = useState<LearnerState | null>(null);
 	const [graders, setGraders] = useState<GraderTrustView>({});
 	const [graderStatus, setGraderStatus] = useState<string | undefined>();
 	const [error, setError] = useState("");
 	const [questions, setQuestions] = useState<{ now: number; questions: OpenQuestion[] }>({ now: 0, questions: [] });
+	const [tasks, setTasks] = useState<{ now: number; tasks: LearnerTask[] }>({ now: 0, tasks: [] });
 	const load = useCallback(async () => {
 		try {
-			const [res, qres] = await Promise.all([fetch("/api/learner"), fetch("/api/learner/questions")]);
+			const [res, qres, tres] = await Promise.all([fetch("/api/learner"), fetch("/api/learner/questions"), fetch("/api/learner/tasks")]);
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			const body = (await res.json()) as { state: LearnerState; graders?: GraderTrustView };
 			setState(body.state);
 			setGraders(body.graders ?? {});
 			if (qres.ok) setQuestions((await qres.json()) as { now: number; questions: OpenQuestion[] });
+			if (tres.ok) setTasks((await tres.json()) as { now: number; tasks: LearnerTask[] });
 			setError("");
 		} catch (e) { setError(e instanceof Error ? e.message : String(e)); }
 	}, []);
@@ -251,6 +349,10 @@ export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
 	};
 	const question = async (method: "POST" | "PATCH", body: unknown) => {
 		await fetch("/api/learner/questions", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+		await load();
+	};
+	const taskAction = async (body: { id: string; action: "accept" | "decline" | "close"; dueAt?: number }) => {
+		await fetch("/api/learner/tasks", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 		await load();
 	};
 	const checkGrader = async () => {
@@ -274,6 +376,13 @@ export function ProgressDialog({ open, onClose, onReviewStart, onNoNetStart }: {
 					onExport={() => { window.location.href = "/api/learner?export=1"; }}
 					onReview={() => onReviewStart(reviewSeedText(state.due))}
 					onNoNet={() => onNoNetStart(noNetSeedText(state.kcs))}
+					tasks={{
+						...tasks,
+						onAccept: (id, dueAt) => void taskAction({ id, action: "accept", dueAt }),
+						onDecline: (id) => void taskAction({ id, action: "decline" }),
+						onClose: (id) => void taskAction({ id, action: "close" }),
+						...(onTaskStart ? { onDeliver: onTaskStart } : {}),
+					}}
 					notebook={{
 						...questions,
 						onAdd: (text) => void question("POST", { text }),

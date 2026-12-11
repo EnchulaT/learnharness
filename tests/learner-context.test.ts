@@ -65,3 +65,15 @@ describe("renderLearnerContext — notebook questions", () => {
 		assert.match(renderLearnerContext(state([]), 0, { questions: [q("q1", "¿Algo?")] }), /¿Algo\?/);
 	});
 });
+
+describe("renderLearnerContext — tasks", () => {
+	it("lists an overdue task under ### Tasks", () => {
+		const now = 10 * DAY_MS;
+		const text = renderLearnerContext(state([kc(1)]), now, { tasks: [{
+			id: "t1", kind: "summary", kcIds: ["kc-1"], createdAt: 0, dueAt: 8 * DAY_MS, status: "assigned", submissions: [], reviews: [],
+			brief: { topic: "Fotosíntesis C4", guidingQuestion: "¿Por qué?", sourceType: "artículo", searchHints: [], withCraap: false },
+		}] });
+		const section = text.split("### Tasks")[1] ?? "";
+		assert.match(section, /`t1` · summary · Fotosíntesis C4 · overdue since 1970-01-09/);
+	});
+});

@@ -36,6 +36,9 @@ export async function POST(req: Request) {
 		if (kind !== "practice" || !task || (task.status !== "assigned" && task.status !== "revising")) {
 			return Response.json({ error: "Esa tarea no está lista para entregar." }, { status: 400 });
 		}
+		if (task.status === "revising" && task.revisionAfter !== undefined && task.revisionAfter > Date.now()) {
+			return Response.json({ error: "La reescritura se puede entregar a partir de mañana." }, { status: 400 });
+		}
 		taskId = task.id;
 	}
 	const chat = createChat(titleFromPrompt(title || "Untitled session"), kind, { noNet: kind === "practice" && body.noNet === true, ...(taskId ? { taskId } : {}) });

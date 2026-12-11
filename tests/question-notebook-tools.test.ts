@@ -1,7 +1,7 @@
 /** Camino propio, Parte 3 — note_question / update_question go through the LearnerWorkPort. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { questionNotebookTools } from "../src/agent/tools/questions.ts";
+import { noteQuestionInput, questionNotebookTools } from "../src/agent/tools/questions.ts";
 import { createProberTools, createTeacherTools } from "../src/agent/tools.ts";
 import { practiceTools } from "../src/agent/tools/practice.ts";
 import { listSourceSegments } from "../src/agent/prompt-segments.ts";
@@ -81,5 +81,13 @@ describe("registration and prompts", () => {
 	});
 	it("the practice prompt composes the notebook doctrine", () => {
 		assert.ok(listSourceSegments("practice").some((s) => s.path === "shared/47-question-notebook.md"));
+	});
+	it("notes a question that came from a task delivery with origin task", async () => {
+		const w = fakeWork();
+		const r = await tools(w).note_question!.execute("c1", { text: "¿Qué es la anatomía Kranz?", origin: "task" } as never, undefined as never);
+		assert.notEqual(r.isError, true);
+		assert.equal(w.qs[0]!.origin, "task");
+		const origins = (noteQuestionInput.properties.origin as unknown as { anyOf: { const: string }[] }).anyOf.map((o) => o.const);
+		assert.deepEqual(origins, ["learner", "agent", "task"]);
 	});
 });

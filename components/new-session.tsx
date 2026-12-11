@@ -66,6 +66,15 @@ export async function startDraftSession(
 	);
 }
 
+/** Camino propio: deliver an accepted task — a practice session tied to it. */
+export async function startTaskSession(
+	task: { id: string; brief: { topic: string } },
+	fetchLike: typeof fetch,
+	starter: Pick<SessionStarter, "start"> = new SessionStarter(),
+): Promise<string | null> {
+	return starter.start({ title: `Entrega de la tarea: ${task.brief.topic}`, kind: "practice", taskId: task.id }, fetchLike);
+}
+
 /** LH2: start a no-net practice session (unaided, verdict at the end). */
 export async function startNoNetSession(text: string, fetchLike: typeof fetch, starter = new SessionStarter()): Promise<string | null> {
 	const t = text.trim();

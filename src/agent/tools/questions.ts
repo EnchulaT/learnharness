@@ -24,8 +24,8 @@ const revisitDays = Type.Optional(Type.Integer({ minimum: 1, maximum: 365, descr
 
 export const noteQuestionInput = Type.Object({
 	text: Type.String({ description: "REQUIRED — the question in the learner's own words (verbatim when they said it; otherwise a close paraphrase of what they said)." }),
-	origin: Type.Union([Type.Literal("learner"), Type.Literal("agent")], {
-		description: "learner = the learner asked to note it; agent = you are noting a doubt the learner left open.",
+	origin: Type.Union([Type.Literal("learner"), Type.Literal("agent"), Type.Literal("task")], {
+		description: "learner = the learner asked to note it; agent = you are noting a doubt the learner left open; task = an item from the \"not understood / to look into\" part of a task delivery.",
 	}),
 	kcIds: Type.Optional(Type.Array(Type.String(), { description: "Skill ids from the learner record this question touches." })),
 	revisitInDays: revisitDays,

@@ -63,7 +63,7 @@ import type { ChatGPTControlBridge, NativeSubscriptionControlBridge } from "@/sr
 import type { UpdateState } from "@/components/settings/update-settings.tsx";
 import { FilePathDropZone } from "@/components/file-path-drop-zone";
 import { ProgressDialog } from "@/components/progress-view";
-import { startDraftSession, startNoNetSession } from "@/components/new-session";
+import { startDraftSession, startNoNetSession, startTaskSession } from "@/components/new-session";
 const SIDEBAR_AUTOCLOSE = 928;
 
 // Module scope, guarded for SSR (the server has no navigator).
@@ -447,6 +447,10 @@ function SessionsSidebar() {
 	const startNoNet = useCallback((seed: string) => {
 		setProgressOpen(false);
 		void startNoNetSession(seed, fetch).then((target) => { if (target) router.push(target); });
+	}, [router]);
+	const startTask = useCallback((task: { id: string; brief: { topic: string } }) => {
+		setProgressOpen(false);
+		void startTaskSession(task, fetch).then((target) => { if (target) router.push(target); }, () => {});
 	}, [router]);
 
 	/* New session (owner, 2026-09-13): NO POST — the button opens the
@@ -1069,7 +1073,7 @@ function SessionsSidebar() {
 							<ChartNoAxesColumnIcon className="size-3" />
 							Progreso
 						</button>
-						<ProgressDialog open={progressOpen} onClose={() => setProgressOpen(false)} onReviewStart={startReview} onNoNetStart={startNoNet} />
+						<ProgressDialog open={progressOpen} onClose={() => setProgressOpen(false)} onReviewStart={startReview} onNoNetStart={startNoNet} onTaskStart={startTask} />
 					</div>
 					<div className="px-3 pb-3 pt-1">
 						<Hint label="Settings" action="open-settings" side="right">

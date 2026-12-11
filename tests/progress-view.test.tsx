@@ -4,7 +4,9 @@ import React from "react";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ProgressBody, QuestionsSection, reviewSeedText } from "../components/progress-view.tsx";
+import { ProgressBody, QuestionsSection, TasksSection, reviewSeedText, taskSeedText } from "../components/progress-view.tsx";
+import { startTaskSession } from "../components/new-session.tsx";
+import type { LearnerTask } from "../src/core/learner/types.ts";
 import type { KcState, LearnerState } from "../src/core/learner/state.ts";
 
 const kc = (id: string, level: KcState["level"]): KcState => ({
@@ -70,4 +72,39 @@ it("open questions: due ones first with the prompt, answered and dropped hidden"
 	assert.equal((html.match(/¿Ya puedes responder esto\?/g) ?? []).length, 1);
 	assert.doesNotMatch(html, /¿Descartada\?/);
 	assert.match(html, /Anotar pregunta/);
+});
+
+const ltask = (o: Partial<LearnerTask> & { id: string }): LearnerTask => ({
+	kind: "summary", kcIds: ["a"], createdAt: 0, status: "assigned", submissions: [], reviews: [],
+	brief: { topic: "Fotosíntesis C4", guidingQuestion: "¿Por qué pierden menos agua?", sourceType: "artículo de divulgación", searchHints: ["revistas de botánica"], withCraap: true }, ...o,
+});
+
+it("Tareas: a proposed task offers Aceptar (with a date) and Rechazar; an assigned one offers Entregar", () => {
+	const html = renderToStaticMarkup(<TasksSection now={0} tasks={[ltask({ id: "p", status: "proposed", proposedDueInDays: 3 }), ltask({ id: "a" })]} />);
+	const proposed = html.split('data-testid="task-p"')[1]!.split('data-testid="task-a"')[0]!;
+	assert.match(proposed, /Aceptar/);
+	assert.match(proposed, /Rechazar/);
+	assert.match(proposed, /type="date"/);
+	assert.doesNotMatch(proposed, /Entregar/);
+	const assigned = html.split('data-testid="task-a"')[1]!;
+	assert.match(assigned, /Entregar/);
+	assert.doesNotMatch(assigned, /Aceptar/);
+	assert.match(html, /¿Por qué pierden menos agua\?/);
+	assert.doesNotMatch(html, /\b(nota|puntos|calificación)\b/i);
+});
+
+it("Tareas: a task waiting for a rewrite shows the review's questions and Entregar", () => {
+	const t = ltask({ id: "r", status: "revising", reviews: [{ at: 0, sessionId: "s", criteria: [], questions: ["¿Qué idea falta?", "¿Dónde está tu opinión?"] }] });
+	const html = renderToStaticMarkup(<TasksSection now={0} tasks={[t]} />);
+	assert.match(html, /¿Qué idea falta\?/);
+	assert.match(html, /Entregar/);
+});
+
+it("Entregar starts a practice session seeded with the topic and carrying the taskId", async () => {
+	const seen: unknown[] = [];
+	const starter = { start: async (body: unknown) => { seen.push(body); return "/chat/x"; } };
+	const target = await startTaskSession(ltask({ id: "t9" }), fetch, starter as never);
+	assert.equal(target, "/chat/x");
+	assert.deepEqual(seen, [{ title: taskSeedText(ltask({ id: "t9" })), kind: "practice", taskId: "t9" }]);
+	assert.equal(taskSeedText(ltask({ id: "t9" })), "Entrega de la tarea: Fotosíntesis C4");
 });
