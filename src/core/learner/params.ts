@@ -42,3 +42,13 @@ export const DUE_OPEN_MAX = 3;
 
 /** Grader capability check (Fase 3) — minimum Cohen kappa against known grades (H). */
 export const KAPPA_MIN = 0.6;
+
+/** Optional study time limit (camino propio, Parte 1) — all (H). */
+/** Gaps between learner events shorter than this count as active time. */
+export const IDLE_GAP_MINUTES = 5;
+/** An isolated learner event counts as this many active minutes. */
+export const EVENT_MINUTES = 1;
+/** The study day starts at this local hour, so a midnight session counts in the day it began. */
+export const DAY_START_HOUR = 4;
+/** Soft close: how long a pending answer may still be given after the block ends. */
+export const CLOSE_GRACE_MINUTES = 10;
