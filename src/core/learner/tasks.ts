@@ -139,6 +139,7 @@ export function parseTasks(raw: unknown): LearnerTask[] {
 		};
 		if (typeof r.dueAt === "number") task.dueAt = r.dueAt;
 		if (typeof r.revisionAfter === "number") task.revisionAfter = r.revisionAfter;
+		if (typeof r.proposedDueInDays === "number") task.proposedDueInDays = r.proposedDueInDays;
 		out.push(task);
 	}
 	return out;

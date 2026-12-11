@@ -34,7 +34,7 @@ function chatFile(id: string): string {
  *  phase, busy, pendingQuestion) is already announced by turn-started /
  *  turn-settled, which the sidebar refetches on. Silence here is law,
  *  not oversight. */
-function createChat(title: string, kind?: "practice", opts: { noNet?: boolean } = {}): ChatRecord {
+function createChat(title: string, kind?: "practice", opts: { noNet?: boolean; taskId?: string } = {}): ChatRecord {
 	const now = new Date().toISOString();
 	const record: ChatRecord = {
 		id: `chat_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 8)}`,
@@ -47,6 +47,8 @@ function createChat(title: string, kind?: "practice", opts: { noNet?: boolean } 
 		...(kind === "practice" ? { kind: "practice" as const } : {}),
 		// LH2: no-net is a practice-only marker (unaided work, verdict at the end).
 		...(kind === "practice" && opts.noNet ? { noNet: true } : {}),
+		// Camino propio: a task delivery is a practice session seeded with the task.
+		...(kind === "practice" && opts.taskId ? { taskId: opts.taskId } : {}),
 	};
 	fs.mkdirSync(PATHS.chats, { recursive: true });
 	writeChat(record);

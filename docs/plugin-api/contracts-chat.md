@@ -164,6 +164,7 @@ export interface ChatRecord {
     settings?: ChatSettings;
     sideChats?: SideChatThread[];
     noNet?: boolean;
+    taskId?: string;
     version?: number;
 }
 ```
@@ -185,6 +186,7 @@ export interface ChatRecord {
 - [settings](#chatrecord-settings)
 - [sideChats](#chatrecord-sidechats)
 - [noNet](#chatrecord-nonet)
+- [taskId](#chatrecord-taskid)
 - [version](#chatrecord-version)
 
 ### ChatRecord id
@@ -285,6 +287,14 @@ LH2: a no-net practice session (no hints, no side chat, verdict at the end).
 
 ```ts
 noNet?: boolean;
+```
+
+### ChatRecord taskId
+
+Camino propio: the reading/research task this practice session delivers (practice only).
+
+```ts
+taskId?: string;
 ```
 
 ### ChatRecord version

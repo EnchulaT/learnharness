@@ -111,4 +111,6 @@ export interface LearnerTask {
 	submissions: TaskSubmission[];
 	reviews: TaskReview[];
 	revisionAfter?: number;
+	/** The agent's suggested deadline, applied only when the learner accepts. */
+	proposedDueInDays?: number;
 }

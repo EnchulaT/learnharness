@@ -6,6 +6,9 @@
 import { randomUUID } from "node:crypto";
 import { stores } from "./stores.ts";
 import { DAY_MS, REVISIT_DAYS } from "../core/learner/params.ts";
+
+/** Default days to deliver an accepted task when neither the learner nor the proposal sets one. */
+const DEFAULT_DUE_DAYS = 3;
 import { currentTimeNote } from "./time-limit.ts";
 import { graderTrustStore, learnerOverridesStore, learnerQuestionsStore, learnerTasksStore } from "../store/learner.ts";
 import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
@@ -15,7 +18,7 @@ import { renderLearnerContext } from "../core/learner/context.ts";
 import { recommend, renderRecommendation } from "../core/learner/policy.ts";
 import { mergeLearnerOverrides } from "../core/learner/overrides.ts";
 import type { LearnerOverrides, LearnerTask, Observation, OpenQuestion } from "../core/learner/types.ts";
-import { upsertTask } from "../core/learner/tasks.ts";
+import { criteriaFor, tasksForContext, transition, TaskTransitionError, upsertTask } from "../core/learner/tasks.ts";
 import { questionsForContext, upsertQuestion } from "../core/learner/questions.ts";
 import type { LearnerWorkPort } from "../core/ports.ts";
 
@@ -102,6 +105,32 @@ export function createLearnerService(ports: LearnerPorts) {
 			work.saveQuestion(next);
 			return next;
 		},
+		/** Progreso → Tareas. */
+		listTasks,
+		/** The learner's decision on a task. "unknown" = no such id; "conflict" = not allowed from its state. */
+		taskAction(id: string, action: "accept" | "decline" | "drop" | "close", dueAt?: number): LearnerTask | "unknown" | "conflict" {
+			const task = listTasks().find((t) => t.id === id);
+			if (!task) return "unknown";
+			const now = ports.now();
+			try {
+				let next: LearnerTask;
+				if (action === "accept") {
+					next = { ...transition(task, "assigned", now), dueAt: dueAt ?? now + (task.proposedDueInDays ?? DEFAULT_DUE_DAYS) * DAY_MS };
+				} else if (action === "decline") {
+					if (task.status !== "proposed") return "conflict";
+					next = transition(task, "dropped", now);
+				} else if (action === "drop") {
+					next = transition(task, "dropped", now);
+				} else {
+					next = transition(task, "done", now);
+				}
+				work.saveTask(next);
+				return next;
+			} catch (error) {
+				if (error instanceof TaskTransitionError) return "conflict";
+				throw error;
+			}
+		},
 		/** GET /api/learner?export=1 — everything the record holds. */
 		exportRecord() {
 			return { exportedAt: new Date(ports.now()).toISOString(), observations: observations(), state: state(), questions: listQuestions(), tasks: listTasks() };
@@ -112,9 +141,13 @@ export function createLearnerService(ports: LearnerPorts) {
 			if (text === undefined) {
 				const chat = ports.getChat(chatId);
 				const sessionKcIds = observations().filter((o) => o.sessionId === chatId).map((o) => o.kcId);
+				const tasks = listTasks();
+				const underReview = chat?.taskId ? tasks.find((t) => t.id === chat.taskId) : undefined;
 				text = renderLearnerContext(state(), ports.now(), {
 					noNet: chat?.noNet === true,
 					questions: questionsForContext(listQuestions(), sessionKcIds, ports.now()),
+					tasks: tasksForContext(tasks, ports.now()),
+					...(underReview ? { taskUnderReview: { task: underReview, criteria: criteriaFor(underReview) } } : {}),
 				});
 				frozen.set(chatId, text);
 			}

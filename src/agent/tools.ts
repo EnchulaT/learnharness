@@ -1,6 +1,7 @@
 import { Type } from "typebox";
 import { recordGradeTool } from "./tools/record-grade.ts";
 import { questionNotebookTools } from "./tools/questions.ts";
+import { taskTools } from "./tools/tasks.ts";
 import type { LearnerWorkPort } from "../core/ports.ts";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { invalidInputResult, questionResult, serverExecute } from "./tool-execute.ts";
@@ -472,6 +473,7 @@ export function createTeacherTools(
 			// LH2: the learner record's grading channel — always on.
 			record_grade: recordGradeTool(ctx),
 			...(ctx.learnerWork ? questionNotebookTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
+			...(ctx.learnerWork ? taskTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
 			...planTools(ctx),
 			...jobTools({ chatId: ctx.chatId, jobStore: ctx.jobStore, spawn: ctx.spawn, searchAvailable: ctx.searchAvailable }),
 		},

@@ -5,6 +5,8 @@ interface SessionCreation {
 	kind?: "practice";
 	/** LH2: a no-net practice session (practice only). */
 	noNet?: boolean;
+	/** Camino propio: deliver this accepted task (practice only). */
+	taskId?: string;
 	graphContext?: { propositions: readonly { id: string; name: string; statement: string }[] };
 }
 

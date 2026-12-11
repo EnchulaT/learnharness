@@ -15,6 +15,7 @@
  */
 
 import { questionNotebookTools } from "./questions.ts";
+import { taskTools } from "./tasks.ts";
 import type { LearnerWorkPort } from "../../core/ports.ts";
 import { Type, type Static } from "typebox";
 import { practiceProblemInputSchema } from "../../core/practice-problems.ts";
@@ -222,6 +223,7 @@ export function practiceTools(ctx: PracticeToolContext, gate: PracticeGate = cre
 		...(jobs ? { pdf: jobs.pdf! } : {}),
 		...(ctx.graph ? proberGraphTools(ctx.graph) : {}),
 		...(ctx.learnerWork ? questionNotebookTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
+		...(ctx.learnerWork ? taskTools({ chatId: ctx.chatId, chatStore: ctx.chatStore, work: ctx.learnerWork }) : {}),
 		...(ctx.chatStore?.saveImageSnapshot
 			? { show_image: createShowImageTool({ chatId: ctx.chatId, chatStore: { saveImageSnapshot: ctx.chatStore.saveImageSnapshot.bind(ctx.chatStore) }, canAnnotate: false }) }
 			: {}),

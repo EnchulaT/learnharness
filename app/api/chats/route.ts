@@ -1,6 +1,6 @@
 import { chainsForSelection, formatChainLine } from "@/src/core";
 import { newGraphContextMessage, type GraphContextPick } from "@/src/core";
-import { compactionInFlight, createChat, isTurnRunning, listChats, readSettingsRecord, stores, timeGate, titleFromPrompt } from "@/src/server";
+import { compactionInFlight, createChat, isTurnRunning, learner, listChats, readSettingsRecord, stores, timeGate, titleFromPrompt } from "@/src/server";
 import type { ChatListItem } from "@/src/core";
 
 /** The session picker's list: record-derived summaries (phase, pending
@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-	const body = (await req.json().catch(() => ({}))) as { title?: unknown; kind?: unknown; graphContext?: unknown; noNet?: unknown } | null;
+	const body = (await req.json().catch(() => ({}))) as { title?: unknown; kind?: unknown; graphContext?: unknown; noNet?: unknown; taskId?: unknown } | null;
 	if (body === null) return Response.json({ error: "Invalid JSON body" }, { status: 400 });
 	// Camino propio: no new session during a rest or after the daily maximum.
 	const refused = timeGate("new-session");
@@ -29,7 +29,16 @@ export async function POST(req: Request) {
 	// Practice sessions (owner, 2026-10-04): kind "practice" marks the
 	// record — the practice agent + its tools from turn 1, no extraction.
 	const kind = body.kind === "practice" ? ("practice" as const) : undefined;
-	const chat = createChat(titleFromPrompt(title || "Untitled session"), kind, { noNet: kind === "practice" && body.noNet === true });
+	// Camino propio: a task delivery opens a practice session tied to an accepted task.
+	let taskId: string | undefined;
+	if (body.taskId !== undefined) {
+		const task = typeof body.taskId === "string" ? learner.work.listTasks().find((t) => t.id === body.taskId) : undefined;
+		if (kind !== "practice" || !task || (task.status !== "assigned" && task.status !== "revising")) {
+			return Response.json({ error: "Esa tarea no está lista para entregar." }, { status: 400 });
+		}
+		taskId = task.id;
+	}
+	const chat = createChat(titleFromPrompt(title || "Untitled session"), kind, { noNet: kind === "practice" && body.noNet === true, ...(taskId ? { taskId } : {}) });
 	// PER-SESSION MODELS (owner, 2026-09-28): a session owns its model +
 	// thinking level from birth — stamped verbatim from the STRONG slot,
 	// the new-session default. From here the strong slot never reaches
