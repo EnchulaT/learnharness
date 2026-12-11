@@ -10,7 +10,7 @@
  * rewriting exercise (Villalobos 2006); CRAAP — Blakeslee, CSU Chico.
  */
 import { DELAY_MIN_HOURS, HOUR_MS, MAX_OPEN_TASKS, TASKS_IN_CONTEXT } from "./params.ts";
-import type { LearnerTask, TaskBrief, TaskKind, TaskStatus } from "./types.ts";
+import type { LearnerTask, Observation, TaskBrief, TaskKind, TaskStatus } from "./types.ts";
 
 export const TASK_KINDS: readonly TaskKind[] = ["summary", "reading_card", "review", "transfer"];
 
@@ -148,4 +148,26 @@ export function parseTasks(raw: unknown): LearnerTask[] {
 export function upsertTask(tasks: readonly LearnerTask[], t: LearnerTask): LearnerTask[] {
 	const i = tasks.findIndex((x) => x.id === t.id);
 	return i < 0 ? [...tasks, t] : tasks.map((x, j) => (j === i ? t : x));
+}
+
+/** Every task review becomes evidence: one observation per KC per review. Correct only
+ *  when every criterion is met and every met quote was found in the confirmed text.
+ *  A transfer task is near transfer (it counts only on an N2+ skill, deriveLearnerState). */
+export function observationsFromTasks(tasks: readonly LearnerTask[]): Observation[] {
+	const out: Observation[] = [];
+	for (const t of tasks) {
+		for (const r of t.reviews) {
+			const met = r.criteria.filter((c) => c.met);
+			const quoteVerified = met.every((c) => c.quoteVerified === true);
+			const correct = r.criteria.length > 0 && r.criteria.every((c) => c.met) && quoteVerified;
+			for (const kcId of t.kcIds) {
+				out.push({
+					ts: r.at, sessionId: r.sessionId, sessionKind: "practice", kcId, source: "task",
+					correct, dontKnow: false, assisted: false, quoteVerified,
+					...(t.kind === "transfer" ? { transfer: "near" as const } : {}),
+				});
+			}
+		}
+	}
+	return out;
 }

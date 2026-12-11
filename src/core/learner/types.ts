@@ -10,7 +10,7 @@ export interface KcTag {
 	kind: KcKind;
 }
 
-export type ObservationSource = "quiz" | "probe" | "recall" | "explain" | "problem";
+export type ObservationSource = "quiz" | "probe" | "recall" | "explain" | "problem" | "task";
 export type PracticeMode = "recall" | "discrimination" | "composition";
 
 /** One graded attempt, projected from a saved chat. */

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { briefProblems, canPropose, criteriaFor, parseTasks, tasksForContext, transition, TASK_CRITERIA } from "../src/core/learner/tasks.ts";
+import { briefProblems, canPropose, criteriaFor, observationsFromTasks, parseTasks, tasksForContext, transition, TASK_CRITERIA } from "../src/core/learner/tasks.ts";
 import type { LearnerTask, TaskBrief } from "../src/core/learner/types.ts";
 import { learnerTasksStore } from "../src/store/learner.ts";
 import { createLearnerService } from "../src/server/learner.ts";
@@ -102,5 +102,54 @@ describe("parseTasks and the store", () => {
 		assert.equal(svc.work.listTasks().length, 2);
 		svc.updateOverrides({ resetAt: NOW });
 		assert.deepEqual(tasks, []);
+	});
+	it("the service merges reviewed tasks into its observations", () => {
+		let tasks: LearnerTask[] = [task({ id: "a", status: "done", reviews: [{ at: NOW, sessionId: "p1", questions: ["¿a?", "¿b?"], criteria: [{ id: "c", met: true, quote: "x", quoteVerified: true }] }] })];
+		const svc = createLearnerService({
+			listChats: () => [], getChat: () => null, readOverrides: () => ({}), writeOverrides: () => {},
+			readTasks: () => tasks, writeTasks: (t) => { tasks = t; }, now: () => NOW,
+		});
+		assert.deepEqual(svc.observations().map((o) => [o.source, o.kcId, o.correct]), [["task", "c4", true]]);
+	});
+});
+
+describe("observationsFromTasks", () => {
+	const review = (met: Array<[boolean, boolean]>, at = NOW) => ({
+		at, sessionId: "p1", questions: ["¿a?", "¿b?"],
+		criteria: met.map(([m, v], i) => ({ id: `c${i}`, met: m, quoteVerified: v, ...(m ? { quote: "x" } : {}) })),
+	});
+	it("a reviewed task with every criterion met and verified gives one correct task observation per KC", () => {
+		const obs = observationsFromTasks([task({ id: "t1", kcIds: ["a", "b"], status: "done", reviews: [review([[true, true], [true, true]])] })]);
+		assert.equal(obs.length, 2);
+		assert.deepEqual(obs.map((o) => o.kcId), ["a", "b"]);
+		for (const o of obs) {
+			assert.equal(o.source, "task");
+			assert.equal(o.sessionKind, "practice");
+			assert.equal(o.ts, NOW);
+			assert.equal(o.sessionId, "p1");
+			assert.equal(o.correct, true);
+			assert.equal(o.assisted, false);
+			assert.equal(o.dontKnow, false);
+			assert.equal(o.quoteVerified, true);
+			assert.equal(o.transfer, undefined);
+		}
+	});
+	it("one unverified met quote makes the observation not correct", () => {
+		const [o] = observationsFromTasks([task({ id: "t1", status: "revising", reviews: [review([[true, true], [true, false]])] })]);
+		assert.equal(o!.correct, false);
+		assert.equal(o!.quoteVerified, false);
+	});
+	it("an unmet criterion makes it not correct; each review is its own observation", () => {
+		const obs = observationsFromTasks([task({ id: "t1", status: "done", reviews: [review([[false, false]], NOW - DAY_MS), review([[true, true]])] })]);
+		assert.deepEqual(obs.map((o) => o.correct), [false, true]);
+	});
+	it("a transfer task is near transfer and counts on an N2 skill", async () => {
+		const { deriveLearnerState } = await import("../src/core/learner/state.ts");
+		const T0 = NOW - 30 * DAY_MS;
+		const base = [0, 1, 3, 7].map((d, i) => ({ ts: T0 + d * DAY_MS, sessionId: `s${i}`, sessionKind: "teaching" as const, kcId: "c4", source: "quiz" as const, correct: true, dontKnow: false, assisted: false }));
+		const obs = observationsFromTasks([task({ id: "t1", kind: "transfer", status: "done", reviews: [review([[true, true]])] })]);
+		assert.equal(obs[0]!.transfer, "near");
+		const k = deriveLearnerState([...base, ...obs], NOW + DAY_MS).kcs.find((x) => x.kcId === "c4")!;
+		assert.equal(k.transfers, 1);
 	});
 });

@@ -18,7 +18,7 @@ import { renderLearnerContext } from "../core/learner/context.ts";
 import { recommend, renderRecommendation } from "../core/learner/policy.ts";
 import { mergeLearnerOverrides } from "../core/learner/overrides.ts";
 import type { LearnerOverrides, LearnerTask, Observation, OpenQuestion } from "../core/learner/types.ts";
-import { criteriaFor, tasksForContext, transition, TaskTransitionError, upsertTask } from "../core/learner/tasks.ts";
+import { criteriaFor, observationsFromTasks, tasksForContext, transition, TaskTransitionError, upsertTask } from "../core/learner/tasks.ts";
 import { questionsForContext, upsertQuestion } from "../core/learner/questions.ts";
 import type { LearnerWorkPort } from "../core/ports.ts";
 
@@ -59,6 +59,8 @@ export function createLearnerService(ports: LearnerPorts) {
 			all.push(...entry.obs);
 		}
 		for (const id of projected.keys()) if (!live.has(id)) projected.delete(id);
+		// Camino propio: reviewed task deliveries are evidence too.
+		all.push(...observationsFromTasks(ports.readTasks?.() ?? []));
 		return all;
 	}
 
