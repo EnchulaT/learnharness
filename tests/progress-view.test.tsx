@@ -42,3 +42,15 @@ it("shows grader trust entries", () => {
 it("seeds a review session with the due skills", () => {
 	assert.match(reviewSeedText([kc("chain", 1)]), /L chain \(chain\)/);
 });
+
+it("shows separate marks: retained, and used in other contexts — never a combined score", () => {
+	const kcs = [kc("a", 2), kc("b", 3)];
+	const html = renderToStaticMarkup(<ProgressBody state={{ ...empty, kcs }} />);
+	const markA = html.match(/data-testid="progress-marks-a"[^>]*>(.*?)<\/td>/)?.[1] ?? "";
+	const markB = html.match(/data-testid="progress-marks-b"[^>]*>(.*?)<\/td>/)?.[1] ?? "";
+	assert.match(markA, /Retenido/);
+	assert.doesNotMatch(markA, /Lo usas en otros contextos/);
+	assert.match(markB, /Retenido/);
+	assert.match(markB, /Lo usas en otros contextos/);
+	assert.doesNotMatch(html, /puntaje|score/i);
+});

@@ -10,7 +10,7 @@ import { DUE_OPEN_MAX, FADE_RUN, HIGH_CONFIDENCE, LOW_CONFIDENCE, OVERLOAD_RUN }
 import { isUnaidedSuccess, type LearnerState } from "./state.ts";
 import type { Observation } from "./types.ts";
 
-export type PolicyRule = "R1-high-confidence-error" | "R2-overload" | "R3-unsure-correct" | "R4-open-with-due" | "R5-fade";
+export type PolicyRule = "R1-high-confidence-error" | "R2-overload" | "R3-unsure-correct" | "R4-open-with-due" | "R6-transfer" | "R5-fade";
 export interface Recommendation {
 	rule: PolicyRule;
 	action: string;
@@ -45,6 +45,15 @@ export function recommend(state: LearnerState, session: readonly Observation[], 
 		return {
 			rule: "R4-open-with-due",
 			action: `Before new material, open with unaided retrieval of the due skills, mixed, without naming them in the question: ${names}.`,
+		};
+	}
+	// Camino propio (Parte 2): a retained skill never used in a new context.
+	const sessionKcs = [...new Set(session.map((o) => o.kcId))].reverse();
+	const untransferred = sessionKcs.map((id) => state.kcs.find((k) => k.kcId === id)).find((k) => k && k.level >= 2 && k.transfers === 0);
+	if (untransferred) {
+		return {
+			rule: "R6-transfer",
+			action: `A skill in this session is retained but never used in a new context: ${untransferred.label} (${untransferred.kcId}). Ask it in a situation from another subject or a new surface, without naming the idea, and tag it transfer — or propose a transfer task.`,
 		};
 	}
 	const fade = tail(session, FADE_RUN);

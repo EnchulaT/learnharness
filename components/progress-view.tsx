@@ -112,7 +112,7 @@ export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck,
 					<section>
 						<h3 className="font-medium">Habilidades</h3>
 						<table className="mt-2 w-full text-xs">
-							<thead className="text-left text-muted-foreground"><tr><th className="py-1">Habilidad</th><th>Tipo</th><th>Nivel</th><th>Apoyo</th></tr></thead>
+							<thead className="text-left text-muted-foreground"><tr><th className="py-1">Habilidad</th><th>Tipo</th><th>Nivel</th><th>Marcas</th><th>Apoyo</th></tr></thead>
 							<tbody>
 								{state.kcs.map((k) => (
 									<tr key={k.kcId} className="border-t">
@@ -126,6 +126,10 @@ export function ProgressBody({ state, graders = {}, graderStatus, onGraderCheck,
 											</select>
 										</td>
 										<td>{LEVEL_LABELS[k.level]}</td>
+										<td data-testid={`progress-marks-${k.kcId}`} className="pr-2">
+											{k.level >= 2 && <span className="mr-1 rounded-sm border px-1">Retenido</span>}
+											{k.level >= 3 && <span className="rounded-sm border px-1">Lo usas en otros contextos</span>}
+										</td>
 										<td>S{k.support}</td>
 									</tr>
 								))}

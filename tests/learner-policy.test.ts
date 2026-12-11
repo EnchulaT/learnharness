@@ -44,3 +44,38 @@ describe("recommend", () => {
 		assert.match(renderRecommendation({ rule: "R5-fade", action: "x" }), /^## Policy recommendation/);
 	});
 });
+
+describe("R6-transfer", () => {
+	// A retained skill (N2): unaided delayed successes in four spaced sessions.
+	const retained = (extra: Partial<Observation> = {}) => deriveLearnerState([
+		ob({ ts: T0, sessionId: "s1" }),
+		ob({ ts: T0 + 1 * DAY_MS, sessionId: "s2" }),
+		ob({ ts: T0 + 3 * DAY_MS, sessionId: "s3" }),
+		ob({ ts: T0 + 7 * DAY_MS, sessionId: "s4", ...extra }),
+	], T0 + 8 * DAY_MS);
+	it("fires when a session skill is retained but never transferred", () => {
+		const state = retained();
+		assert.equal(state.kcs[0]!.level, 2);
+		const r = recommend(state, [ob({ ts: T0 + 8 * DAY_MS, correct: false })], T0 + 8 * DAY_MS)!;
+		assert.equal(r.rule, "R6-transfer");
+		assert.equal(r.action, "A skill in this session is retained but never used in a new context: Cadena (kc). Ask it in a situation from another subject or a new surface, without naming the idea, and tag it transfer — or propose a transfer task.");
+	});
+	it("does not fire once the skill has a transfer", () => {
+		const state = deriveLearnerState([
+			ob({ ts: T0, sessionId: "s1" }),
+			ob({ ts: T0 + 1 * DAY_MS, sessionId: "s2" }),
+			ob({ ts: T0 + 3 * DAY_MS, sessionId: "s3" }),
+			ob({ ts: T0 + 7 * DAY_MS, sessionId: "s4" }),
+			ob({ ts: T0 + 8 * DAY_MS, sessionId: "s5", transfer: "near" }),
+		], T0 + 9 * DAY_MS);
+		assert.equal(state.kcs[0]!.transfers, 1);
+		assert.notEqual(recommend(state, [ob({ ts: T0 + 9 * DAY_MS, correct: false })], T0 + 9 * DAY_MS)?.rule, "R6-transfer");
+	});
+	it("R1 still wins when it applies", () => {
+		assert.equal(recommend(retained(), [ob({ correct: false, confidence: 90 })], T0 + 8 * DAY_MS)?.rule, "R1-high-confidence-error");
+	});
+	it("R6 outranks R5", () => {
+		const now = T0 + 8 * DAY_MS;
+		assert.equal(recommend(retained(), [ob({ ts: now }), ob({ ts: now }), ob({ ts: now })], now)?.rule, "R6-transfer");
+	});
+});
