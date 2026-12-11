@@ -16,6 +16,8 @@ function fakeWork(initial: OpenQuestion[] = []): LearnerWorkPort & { qs: OpenQue
 		qs: [...initial],
 		listQuestions: () => w.qs,
 		saveQuestion: (q: OpenQuestion) => { const i = w.qs.findIndex((x) => x.id === q.id); if (i < 0) w.qs.push(q); else w.qs[i] = q; },
+		listTasks: () => [],
+		saveTask: () => {},
 		now: () => NOW,
 	};
 	return w;

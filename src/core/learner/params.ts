@@ -62,3 +62,12 @@ export const UNNAMED_WORD_MIN = 4;
 export const REVISIT_DAYS = 21;
 /** Notebook questions listed in the learner-record block at most. */
 export const QUESTIONS_IN_CONTEXT = 3;
+
+/** Reading/research tasks (camino propio, Parte 4) — (H). */
+/** Tasks listed in the learner-record block at most. */
+export const TASKS_IN_CONTEXT = 3;
+/** Open (accepted, unfinished) tasks at most: no mountain of pending work. */
+export const MAX_OPEN_TASKS = 3;
+/** Questions to improve per review. */
+export const REVIEW_QUESTIONS_MIN = 2;
+export const REVIEW_QUESTIONS_MAX = 5;

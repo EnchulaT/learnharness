@@ -1,10 +1,11 @@
 /** LH2 learner engine — persistence of the learner's own corrections. */
 import fs from "node:fs";
 import path from "node:path";
-import { GRADER_TRUST_FILE, LEARNER_OVERRIDES_FILE, LEARNER_QUESTIONS_FILE } from "../../config.ts";
+import { GRADER_TRUST_FILE, LEARNER_OVERRIDES_FILE, LEARNER_QUESTIONS_FILE, LEARNER_TASKS_FILE } from "../../config.ts";
 import { parseLearnerOverrides } from "../core/learner/overrides.ts";
 import { parseQuestions } from "../core/learner/questions.ts";
-import type { LearnerOverrides, OpenQuestion } from "../core/learner/types.ts";
+import { parseTasks } from "../core/learner/tasks.ts";
+import type { LearnerOverrides, LearnerTask, OpenQuestion } from "../core/learner/types.ts";
 import { writeFileAtomicSync } from "./atomic-write.ts";
 
 export const learnerOverridesStore = {
@@ -59,5 +60,16 @@ export const learnerQuestionsStore = {
 	write(questions: readonly OpenQuestion[], file = LEARNER_QUESTIONS_FILE): void {
 		fs.mkdirSync(path.dirname(file), { recursive: true });
 		writeFileAtomicSync(file, JSON.stringify(parseQuestions(questions), null, "\t") + "\n");
+	},
+};
+
+/** Camino propio: reading and research tasks. */
+export const learnerTasksStore = {
+	read(file = LEARNER_TASKS_FILE): LearnerTask[] {
+		return parseTasks(readList(file));
+	},
+	write(tasks: readonly LearnerTask[], file = LEARNER_TASKS_FILE): void {
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		writeFileAtomicSync(file, JSON.stringify(parseTasks(tasks), null, "\t") + "\n");
 	},
 };

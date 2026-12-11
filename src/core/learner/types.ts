@@ -61,3 +61,54 @@ export interface OpenQuestion {
 	answeredAt?: number;
 	answerNote?: string;
 }
+
+/** Camino propio (Parte 4): reading and research tasks. */
+export type TaskKind = "summary" | "reading_card" | "review" | "transfer";
+export type TaskStatus = "proposed" | "assigned" | "submitted" | "reviewed" | "revising" | "done" | "dropped";
+
+/** What to look for — never the source itself. */
+export interface TaskBrief {
+	topic: string;
+	guidingQuestion: string;
+	sourceType: string;
+	searchHints: string[];
+	withCraap: boolean;
+}
+
+export interface CraapRecord {
+	currency: string;
+	relevance: string;
+	authority: string;
+	accuracy: string;
+	purpose: string;
+}
+
+export interface TaskSubmission {
+	at: number;
+	sessionId: string;
+	/** The learner-confirmed text (transcribed from a photo or pasted, then confirmed). */
+	text: string;
+	transcribed: boolean;
+	source?: { reference: string; craap: CraapRecord; verdict: string };
+}
+
+export interface TaskReview {
+	at: number;
+	sessionId: string;
+	criteria: { id: string; met: boolean; quote?: string; quoteVerified: boolean }[];
+	questions: string[];
+	grader?: string;
+}
+
+export interface LearnerTask {
+	id: string;
+	kind: TaskKind;
+	kcIds: string[];
+	brief: TaskBrief;
+	createdAt: number;
+	dueAt?: number;
+	status: TaskStatus;
+	submissions: TaskSubmission[];
+	reviews: TaskReview[];
+	revisionAfter?: number;
+}
