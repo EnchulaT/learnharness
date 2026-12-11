@@ -118,6 +118,9 @@ export const GRAPH_FORMAT_FILE = path.join(/* turbopackIgnore: true */ PATHS.gra
 /** LH2 learner engine: the learner's own corrections (KC renames, kinds, reset). */
 export const LEARNER_OVERRIDES_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "overrides.json");
 export const GRADER_TRUST_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "grader-trust.json");
+/** Camino propio: the open-question notebook and the reading/research tasks. */
+export const LEARNER_QUESTIONS_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "questions.json");
+export const LEARNER_TASKS_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "learner", "tasks.json");
 
 export const SETTINGS_FILE = path.join(/* turbopackIgnore: true */ DATA_ROOT, "settings.json");
 

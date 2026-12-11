@@ -56,3 +56,9 @@ export const CLOSE_GRACE_MINUTES = 10;
 /** Transfer (camino propio, Parte 2) — (H). A KC label word this long or longer, found in a
  *  question, means the question names the idea, so it cannot count as transfer. */
 export const UNNAMED_WORD_MIN = 4;
+
+/** Question notebook (camino propio, Parte 3) — (H). */
+/** A question written before studying comes back this many days later. */
+export const REVISIT_DAYS = 21;
+/** Notebook questions listed in the learner-record block at most. */
+export const QUESTIONS_IN_CONTEXT = 3;

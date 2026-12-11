@@ -5,14 +5,16 @@
  */
 import { stores } from "./stores.ts";
 import { currentTimeNote } from "./time-limit.ts";
-import { graderTrustStore, learnerOverridesStore } from "../store/learner.ts";
+import { graderTrustStore, learnerOverridesStore, learnerQuestionsStore } from "../store/learner.ts";
 import type { ChatRecord, ChatSummary } from "../core/contracts/chat.ts";
 import { observationsFromChat } from "../core/learner/observations.ts";
 import { deriveLearnerState, type LearnerState } from "../core/learner/state.ts";
 import { renderLearnerContext } from "../core/learner/context.ts";
 import { recommend, renderRecommendation } from "../core/learner/policy.ts";
 import { mergeLearnerOverrides } from "../core/learner/overrides.ts";
-import type { LearnerOverrides, Observation } from "../core/learner/types.ts";
+import type { LearnerOverrides, Observation, OpenQuestion } from "../core/learner/types.ts";
+import { upsertQuestion } from "../core/learner/questions.ts";
+import type { LearnerWorkPort } from "../core/ports.ts";
 
 export interface LearnerPorts {
 	listChats(): ChatSummary[];
@@ -21,6 +23,9 @@ export interface LearnerPorts {
 	writeOverrides(overrides: LearnerOverrides): void;
 	/** "provider/model" ids that failed the grader capability check. */
 	lowTrustGraders?(): ReadonlySet<string>;
+	/** Camino propio: the open-question notebook (absent = an empty, read-only notebook). */
+	readQuestions?(): OpenQuestion[];
+	writeQuestions?(questions: OpenQuestion[]): void;
 	/** Camino propio: this turn's time-limit note (warning/closing), if any. */
 	timeNote?(): string | undefined;
 	now(): number;
@@ -48,6 +53,13 @@ export function createLearnerService(ports: LearnerPorts) {
 		return all;
 	}
 
+	const listQuestions = (): OpenQuestion[] => ports.readQuestions?.() ?? [];
+	const work: LearnerWorkPort = {
+		listQuestions,
+		saveQuestion: (q) => ports.writeQuestions?.(upsertQuestion(listQuestions(), q)),
+		now: () => ports.now(),
+	};
+
 	function state(): LearnerState {
 		return deriveLearnerState(observations(), ports.now(), ports.readOverrides(), { lowTrustGraders: ports.lowTrustGraders?.() });
 	}
@@ -55,6 +67,12 @@ export function createLearnerService(ports: LearnerPorts) {
 	return {
 		observations,
 		state,
+		/** The agents' port onto the learner's notebook (and, later, tasks). */
+		work,
+		/** GET /api/learner?export=1 — everything the record holds. */
+		exportRecord() {
+			return { exportedAt: new Date(ports.now()).toISOString(), observations: observations(), state: state(), questions: listQuestions() };
+		},
 		/** The session's learner-record block, frozen the first time it is asked for in this process. */
 		contextFor(chatId: string): string {
 			let text = frozen.get(chatId);
@@ -77,6 +95,8 @@ export function createLearnerService(ports: LearnerPorts) {
 		updateOverrides(patch: LearnerOverrides): LearnerOverrides {
 			const next = mergeLearnerOverrides(ports.readOverrides(), patch);
 			ports.writeOverrides(next);
+			// A reset starts the record from zero: the notebook empties too.
+			if (patch.resetAt !== undefined) ports.writeQuestions?.([]);
 			return next;
 		},
 	};
@@ -92,6 +112,8 @@ export const learner: LearnerService = createLearnerService({
 	readOverrides: () => learnerOverridesStore.read(),
 	writeOverrides: (o) => learnerOverridesStore.write(o),
 	lowTrustGraders: () => new Set(Object.entries(graderTrustStore.read()).filter(([, e]) => e.lowTrust).map(([id]) => id)),
+	readQuestions: () => learnerQuestionsStore.read(),
+	writeQuestions: (qs) => learnerQuestionsStore.write(qs),
 	timeNote: () => currentTimeNote(),
 	now: () => Date.now(),
 });

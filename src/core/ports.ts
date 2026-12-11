@@ -9,6 +9,7 @@
  * adapters may import core; core NEVER imports an adapter.
  */
 
+import type { OpenQuestion } from "./learner/types.ts";
 import type { LhMessage } from "./native-messages.ts";
 import type { PluginAgentRecord } from "./plugin-agents.ts";
 import type { PluginTaskRecord } from "./plugin-workers.ts";
@@ -283,3 +284,14 @@ export interface AuthStore {
 	deleteAuthVar(name: string): void;
 }
 
+
+/**
+ * Camino propio: the learner's work outside the chats (open-question
+ * notebook; tasks join in Part 4). Agents reach it only through this port —
+ * they never import the store adapters.
+ */
+export interface LearnerWorkPort {
+	listQuestions(): OpenQuestion[];
+	saveQuestion(q: OpenQuestion): void;
+	now(): number;
+}

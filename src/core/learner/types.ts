@@ -46,3 +46,18 @@ export interface LearnerOverrides {
 	resetAt?: number;
 	kcs?: Record<string, { label?: string; kind?: KcKind }>;
 }
+
+/** Camino propio (Parte 3): one entry of the learner's open-question notebook. */
+export interface OpenQuestion {
+	id: string;
+	text: string;
+	createdAt: number;
+	origin: "learner" | "agent" | "task";
+	sessionId?: string;
+	taskId?: string;
+	kcIds?: string[];
+	status: "open" | "answered" | "dropped";
+	revisitAt?: number;
+	answeredAt?: number;
+	answerNote?: string;
+}
