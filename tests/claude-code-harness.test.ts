@@ -348,7 +348,7 @@ for (const rejection of ["bare-name", "invalid-json"] as const) test(`a send_to_
 	const explanation = "A SYN carries the client's initial sequence number.";
 	const quiz = {
 		type: "check", nodeId: "tcp-syn", question: "What does a SYN carry?",
-		options: [{ label: "The client's initial sequence number" }, { label: "A port number" }],
+		options: [{ label: "The client's initial sequence number" }, { label: "The server's chosen port number" }],
 		correctAnswer: "The client's initial sequence number", explanation: "The SYN announces where the client's numbering starts.",
 	};
 	const rejectedId = "toolu_rejected_send";

@@ -163,6 +163,7 @@ export interface ChatRecord {
     extractions?: ExtractionRunUsage[];
     settings?: ChatSettings;
     sideChats?: SideChatThread[];
+    noNet?: boolean;
     version?: number;
 }
 ```
@@ -183,6 +184,7 @@ export interface ChatRecord {
 - [extractions](#chatrecord-extractions)
 - [settings](#chatrecord-settings)
 - [sideChats](#chatrecord-sidechats)
+- [noNet](#chatrecord-nonet)
 - [version](#chatrecord-version)
 
 ### ChatRecord id
@@ -275,6 +277,14 @@ all threads; already-recorded teacher history is never rewritten.
 
 ```ts
 sideChats?: SideChatThread[];
+```
+
+### ChatRecord noNet
+
+LH2: a no-net practice session (no hints, no side chat, verdict at the end).
+
+```ts
+noNet?: boolean;
 ```
 
 ### ChatRecord version
