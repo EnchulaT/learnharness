@@ -8,7 +8,7 @@
  * is no second store to drift out of sync.
  */
 import type { LhMessage } from "../native-messages.ts";
-import { ASSISTED_RUNG_MIN } from "./params.ts";
+import { ASSISTED_RUNG_MIN, UNNAMED_WORD_MIN } from "./params.ts";
 import { KC_KINDS, UNTAGGED_PREFIX, type KcKind, type KcTag, type Observation, type ObservationSource, type PracticeMode } from "./types.ts";
 
 interface ToolCallBlock {
@@ -32,6 +32,33 @@ export function normalizeKcTag(raw: unknown): KcTag | undefined {
 }
 
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Common Spanish/English words that never identify an idea. */
+const STOP_WORDS = new Set([
+	"para", "como", "sobre", "entre", "desde", "hasta", "pero", "porque", "cuando", "donde", "cada", "este", "esta", "estos", "estas", "esto", "otro", "otra", "todo", "toda", "tipo", "forma", "caso",
+	"with", "from", "that", "this", "what", "when", "into", "your", "their", "which", "about", "each", "other", "type", "form", "case",
+]);
+
+/** True when any significant word of the KC label (≥ UNNAMED_WORD_MIN letters, no stop-words)
+ *  occurs in the statement, accents and case ignored. Imperfect by design (H), but deterministic. */
+export function namesTheIdea(label: string, statement: string): boolean {
+	const text = fold(statement);
+	return fold(label).split(/[^a-z0-9ñ]+/).some((w) => w.length >= UNNAMED_WORD_MIN && !STOP_WORDS.has(w) && text.includes(w));
+}
+
+const transferTag = (v: unknown): "near" | "far" | undefined => (v === "near" || v === "far" ? v : undefined);
+
+/** The transfer tag a question earns: claimed by the agent AND its statement does not name the idea. */
+function transferOf(question: Record<string, unknown>, claimed: unknown): { transfer?: "near" | "far" } {
+	const tag = transferTag(claimed);
+	if (!tag) return {};
+	const kc = normalizeKcTag(question.kc);
+	const statement = [question.question, question.details].filter((x) => typeof x === "string").join(" ");
+	if (!kc || namesTheIdea(kc.label, statement)) return {};
+	return { transfer: tag };
+}
 const rungNumber = (rung: unknown) => (typeof rung === "string" && /^R[0-5]$/.test(rung) ? Number(rung.slice(1)) : 0);
 
 export function observationsFromChat(chat: {
@@ -101,6 +128,7 @@ export function observationsFromChat(chat: {
 						assisted: args.assisted === true,
 						...(typeof args.errorType === "string" ? { errorType: args.errorType } : {}),
 						quoteVerified: quote.length > 0 && said.includes(quote),
+						...transferOf(q.arguments, args.transfer ?? q.arguments.transfer),
 					});
 				}
 			}
@@ -126,6 +154,7 @@ export function observationsFromChat(chat: {
 				dontKnow: details.dontKnow === true,
 				assisted: false,
 				...(typeof details.confidence === "number" ? { confidence: details.confidence } : {}),
+				...transferOf(q.arguments, q.arguments.transfer),
 			});
 		}
 	}

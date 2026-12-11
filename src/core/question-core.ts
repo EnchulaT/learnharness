@@ -252,6 +252,15 @@ export const kcField = Type.Optional(
 	),
 );
 
+/** Camino propio: marks a question set in a new context that does not name the idea.
+ *  The app counts it as transfer only when the statement avoids the skill's label words
+ *  and the skill is already retained. */
+export const transferField = Type.Optional(
+	Type.Union([Type.Literal("near"), Type.Literal("far")], {
+		description: "near = same idea in a new surface or situation; far = another subject or a combination with other ideas. Omit for ordinary questions.",
+	}),
+);
+
 // Argument-order ruling (owner, 2026-09-25): the explanation is REASONING,
 // and reasoning happens BEFORE the answer is chosen — models emit tool
 // args in schema order, so explanation sits immediately BEFORE correctAnswer.
@@ -290,6 +299,7 @@ export const quizInputBase = Type.Object({
 	details: Type.Optional(
 		Type.String({ description: "Optional extra context or instructions shown under the question." }),
 	),	kc: kcField,
+	transfer: transferField,
 });
 
 // The TEACH-side quiz object: the shared base + the plan-position field
@@ -413,6 +423,7 @@ export const explainInputBase = Type.Object({
 	details: Type.Optional(
 		Type.String({ description: "Optional extra context or instructions shown under the question." }),
 	),	kc: kcField,
+	transfer: transferField,
 });
 
 /** The TEACH-side explain object: base + the plan-position field (same

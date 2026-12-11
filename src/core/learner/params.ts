@@ -52,3 +52,7 @@ export const EVENT_MINUTES = 1;
 export const DAY_START_HOUR = 4;
 /** Soft close: how long a pending answer may still be given after the block ends. */
 export const CLOSE_GRACE_MINUTES = 10;
+
+/** Transfer (camino propio, Parte 2) — (H). A KC label word this long or longer, found in a
+ *  question, means the question names the idea, so it cannot count as transfer. */
+export const UNNAMED_WORD_MIN = 4;

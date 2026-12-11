@@ -3,7 +3,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normalizeKcTag, observationsFromChat } from "../src/core/learner/observations.ts";
+import { namesTheIdea, normalizeKcTag, observationsFromChat } from "../src/core/learner/observations.ts";
 import type { LhMessage } from "../src/core/native-messages.ts";
 
 let seq = 0;
@@ -117,5 +117,38 @@ describe("observationsFromChat", () => {
 			result("d3", "probe_domc", details({ error: "boom" })),
 		]));
 		assert.deepEqual(obs.map((o) => [o.kcId, o.correct, o.source, o.ts]), [["chain-rule", true, "quiz", 3000]]);
+	});
+});
+
+describe("transfer evidence from teaching questions", () => {
+	const recallWith = (question: string, transfer?: string, gradeTransfer?: string) => observationsFromChat(chat([
+		call("recall", { question, kc, ...(transfer ? { transfer } : {}) }, "r1", 1000),
+		result("r1", "recall", { kind: "recall", text: "derivo afuera por adentro" }, 2000),
+		call("record_grade", { questionId: "r1", verdict: "correct", quote: "derivo afuera", assisted: false, ...(gradeTransfer ? { transfer: gradeTransfer } : {}) }, "g1", 3000),
+	]));
+	it("a question that names the idea is a normal attempt", () => {
+		const [o] = recallWith("Aplica la regla de la cadena a sin(x^2)", "near");
+		assert.equal(o!.transfer, undefined);
+	});
+	it("a question in a new context that does not name it carries the tag", () => {
+		const [o] = recallWith("Un globo se infla y su radio crece; ¿cómo cambia el volumen con el tiempo?", "near");
+		assert.equal(o!.transfer, "near");
+	});
+	it("record_grade may carry the tag too", () => {
+		const [o] = recallWith("Un globo se infla; ¿cómo cambia el volumen?", undefined, "far");
+		assert.equal(o!.transfer, "far");
+	});
+	it("quiz answers carry the tag from the question", () => {
+		const obs = observationsFromChat(chat([
+			call("quiz", { question: "¿Qué pasa con el área de una mancha que crece?", type: "check", kc, transfer: "far" }, "q9", 1000),
+			result("q9", "quiz", { kind: "quiz", correct: true, dontKnow: false, answers: [] }, 2000),
+		]));
+		assert.equal(obs[0]!.transfer, "far");
+	});
+	it("namesTheIdea matches label words of 4+ letters, ignoring accents and case", () => {
+		assert.equal(namesTheIdea("Regla de la cadena", "Aplica la regla..."), true);
+		assert.equal(namesTheIdea("Regla de la cadena", "Un globo se infla"), false);
+		assert.equal(namesTheIdea("Fotosíntesis", "¿Qué hace la FOTOSINTESIS?"), true);
+		assert.equal(namesTheIdea("Ley de Ohm", "un circuito con resistencia"), false);
 	});
 });

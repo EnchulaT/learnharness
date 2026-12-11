@@ -24,6 +24,11 @@ export const recordGradeInput = Type.Object({
 			description: "For partial/incorrect: slip (right method, wrong execution), misconception, strategy (wrong method chosen), prerequisite (an earlier skill failed), reading (misread the question), unknown.",
 		}),
 	),
+	transfer: Type.Optional(
+		Type.Union([Type.Literal("near"), Type.Literal("far")], {
+			description: "Set when the question put the idea in a new context without naming it: near = new surface, far = another subject or a combination.",
+		}),
+	),
 });
 
 const GRADABLE = new Set(["recall", "explain"]);

@@ -136,3 +136,34 @@ describe("deriveLearnerState — calibration, overrides, reset", () => {
 		assert.deepEqual(s.firstAttemptUnassistedByWeek.map((w) => [w.rate, w.n]), [[1, 1], [0, 1]]);
 	});
 });
+
+describe("deriveLearnerState — transfer from teaching questions", () => {
+	// N2 first: unaided delayed successes in four spaced sessions.
+	const n2 = () => [
+		ob({ ts: T0, sessionId: "s1" }),
+		ob({ ts: T0 + 1 * DAY_MS, sessionId: "s2" }),
+		ob({ ts: T0 + 3 * DAY_MS, sessionId: "s3" }),
+		ob({ ts: T0 + 7 * DAY_MS, sessionId: "s4" }),
+	];
+	it("two unaided near-transfer successes on an N2 skill reach N3", () => {
+		const k = kcOf([...n2(),
+			ob({ ts: T0 + 10 * DAY_MS, sessionId: "s5", transfer: "near" }),
+			ob({ ts: T0 + 12 * DAY_MS, sessionId: "s6", transfer: "near" }),
+		]);
+		assert.equal(k.transfers, 2);
+		assert.equal(k.level, 3);
+	});
+	it("a transfer success below N2 does not count as transfer", () => {
+		const k = kcOf([ob({ ts: T0, sessionId: "s1" }), ob({ ts: T0 + 1 * DAY_MS, sessionId: "s2", transfer: "near" })]);
+		assert.equal(k.transfers, 0);
+		assert.equal(k.level, 1);
+	});
+	it("far transfer at N3 reaches N4", () => {
+		const k = kcOf([...n2(),
+			ob({ ts: T0 + 10 * DAY_MS, sessionId: "s5", transfer: "near" }),
+			ob({ ts: T0 + 12 * DAY_MS, sessionId: "s6", transfer: "near" }),
+			ob({ ts: T0 + 20 * DAY_MS, sessionId: "s7", transfer: "far" }),
+		]);
+		assert.equal(k.level, 4);
+	});
+});

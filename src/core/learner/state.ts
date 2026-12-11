@@ -92,6 +92,7 @@ function deriveKc(kcId: string, obs: Observation[], override?: { label?: string;
 		if (o.kcKind) kind = o.kcKind;
 		const delayed = o.sessionId !== first.sessionId && o.ts - first.ts >= DELAY_MS;
 		const unaided = isUnaidedSuccess(o);
+		const levelBefore = levelNow();
 		if (o.errorType) errors[o.errorType] = (errors[o.errorType] ?? 0) + 1;
 
 		if (unaided) {
@@ -103,6 +104,11 @@ function deriveKc(kcId: string, obs: Observation[], override?: { label?: string;
 			}
 			if (o.mode === "discrimination" || o.mode === "composition") transfers++;
 			if (o.mode === "composition") compositions++;
+			// Camino propio: a teaching question tagged transfer counts only on a retained (N2+) skill.
+			if (o.transfer && levelBefore >= 2) {
+				transfers++;
+				if (o.transfer === "far") compositions++;
+			}
 		} else if (!o.correct && delayed && levelNow() >= 2) {
 			lapses++;
 			delayedCount = 0;

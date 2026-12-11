@@ -34,6 +34,9 @@ export interface Observation {
 	grader?: string;
 	/** Set by deriveLearnerState when the grader failed the capability check. */
 	lowTrust?: boolean;
+	/** Camino propio: a teaching question in a new context that does not name the idea.
+	 *  Counts toward transfer only when the KC was already at N2+ (deriveLearnerState). */
+	transfer?: "near" | "far";
 }
 
 export const UNTAGGED_PREFIX = "untagged:";
