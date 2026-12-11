@@ -38,6 +38,7 @@ import { isSearchEngineId, type SearchEngineId } from "./search.ts";
 import { isDictationLanguage, isDictationEngineId, isGroqDictationModel, type DictationEngineId, type DictationLanguage, type GroqDictationModel } from "./dictation.ts";
 import { parseFileAccessSettings, type FileAccessSettings } from "./file-access.ts";
 import { COLOR_OVERRIDE_KEYS, isThemeId, type AppearanceColorOverrides } from "./themes.ts";
+import type { TimeLimitSettings } from "./learner/time-budget.ts";
 import type { KeyAction } from "./keyboard.ts";
 
 /** The schema version this code understands. Bump ONLY for breaking shape
@@ -550,6 +551,12 @@ export interface CompactionSettings {
 
 /** THE record. Every section optional (delta); unknown top-level keys are
  *  preserved verbatim by the sanitizer (forward-compat with newer records). */
+/** Learner settings (camino propio). `timeLimit` is the optional study
+ *  limit: off by default; absent fields resolve to DEFAULT_TIME_LIMIT. */
+export interface LearnerSettings {
+	timeLimit?: Partial<TimeLimitSettings>;
+}
+
 export interface UserSettings {
 	version: number;
 	general?: GeneralSettings;
@@ -564,6 +571,7 @@ export interface UserSettings {
 	appearance?: AppearanceSettings;
 	graph?: GraphSettings;
 	compaction?: CompactionSettings;
+	learner?: LearnerSettings;
 	[key: string]: unknown;
 }
 
@@ -936,6 +944,26 @@ function sanitizeCompaction(raw: Record<string, unknown>): CompactionSettings {
 	return out;
 }
 
+const TIME_LIMIT_MINUTE_KEYS = ["blockMinutes", "breakMinutes", "dailyMinutes", "warnMinutes"] as const;
+
+/** Field-wise: a bad stored value drops to its default (the write side rejects). */
+function sanitizeLearner(raw: Record<string, unknown>): LearnerSettings {
+	const out: LearnerSettings = {};
+	const tl = raw.timeLimit;
+	if (tl !== null && typeof tl === "object" && !Array.isArray(tl)) {
+		const r = tl as Record<string, unknown>;
+		const limit: Partial<TimeLimitSettings> = {};
+		const enabled = boolOrDrop(r.enabled);
+		if (enabled !== undefined) limit.enabled = enabled;
+		for (const key of TIME_LIMIT_MINUTE_KEYS) {
+			const v = r[key];
+			if (typeof v === "number" && Number.isSafeInteger(v) && v > 0) limit[key] = v;
+		}
+		out.timeLimit = limit;
+	}
+	return out;
+}
+
 /**
  * Coerce arbitrary JSON (disk file, network body) into a valid delta record:
  * known fields validated strictly (invalid ones drop/clamp per module doc),
@@ -981,6 +1009,9 @@ export function sanitizeUserSettings(raw: unknown): UserSettings | null {
 	}
 	if (r.compaction !== undefined && r.compaction !== null && typeof r.compaction === "object") {
 		out.compaction = sanitizeCompaction(r.compaction as Record<string, unknown>);
+	}
+	if (r.learner !== null && typeof r.learner === "object" && !Array.isArray(r.learner)) {
+		out.learner = sanitizeLearner(r.learner as Record<string, unknown>);
 	}
 	// Unknown top-level keys ride along untouched (forward-compat). One
 	// known-DEAD key is stripped instead of riding: `chat` (the old

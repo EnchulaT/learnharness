@@ -16,6 +16,7 @@ import {
 	parseGeneralSettingsBody,
 	parseCompactionSettingsBody,
 	parseGraphSettingsBody,
+	parseLearnerSettingsBody,
 	SETTINGS_SECTIONS,
 } from "../src/server/settings-body.ts";
 
@@ -293,7 +294,7 @@ describe("SETTINGS_SECTIONS (the route's section map)", () => {
 		// connected through POST /api/custom-provider.
 		assert.deepEqual(
 			Object.keys(SETTINGS_SECTIONS),
-			["general", "chat", "agent", "appearance", "graph", "compaction", "models", "dictation", "claudeCode"],
+			["general", "chat", "agent", "appearance", "graph", "compaction", "models", "dictation", "claudeCode", "learner"],
 		);
 	});
 });
@@ -341,5 +342,42 @@ describe("parseModelsSettingsBody (model slots wave, 2026-09-20)", () => {
 		assert.equal(parseModelsSettingsBody({ cheap: { model: { provider: "x" } } }).ok, false);
 		assert.equal(parseModelsSettingsBody({ vision: { thinkingLevel: 7 } }).ok, false);
 		assert.equal(parseModelsSettingsBody("nope").ok, false);
+	});
+});
+
+describe("parseLearnerSettingsBody (learner.timeLimit)", () => {
+	const ok = { enabled: true, blockMinutes: 60, breakMinutes: 60, dailyMinutes: 180, warnMinutes: 5 };
+	it("accepts a complete time limit", () => {
+		const r = parseLearnerSettingsBody({ timeLimit: ok });
+		assert.ok(r.ok);
+		assert.deepEqual(r.settings?.timeLimit, ok);
+	});
+	it("accepts a partial time limit (absent fields resolve to defaults)", () => {
+		const r = parseLearnerSettingsBody({ timeLimit: { enabled: true } });
+		assert.ok(r.ok);
+		assert.deepEqual(r.settings?.timeLimit, { enabled: true });
+	});
+	it("rejects a zero block", () => {
+		const r = parseLearnerSettingsBody({ timeLimit: { ...ok, blockMinutes: 0 } });
+		assert.ok(!r.ok);
+		assert.match(r.error ?? "", /blockMinutes/);
+	});
+	it("rejects non-integers", () => {
+		const r = parseLearnerSettingsBody({ timeLimit: { ...ok, breakMinutes: 1.5 } });
+		assert.ok(!r.ok);
+		assert.match(r.error ?? "", /breakMinutes/);
+	});
+	it("rejects a warning as long as the block", () => {
+		const r = parseLearnerSettingsBody({ timeLimit: { ...ok, warnMinutes: 60 } });
+		assert.ok(!r.ok);
+		assert.match(r.error ?? "", /warnMinutes/);
+	});
+	it("rejects a daily maximum shorter than one block", () => {
+		const r = parseLearnerSettingsBody({ timeLimit: { ...ok, dailyMinutes: 30 } });
+		assert.ok(!r.ok);
+		assert.match(r.error ?? "", /dailyMinutes/);
+	});
+	it("rejects a non-boolean switch", () => {
+		assert.ok(!parseLearnerSettingsBody({ timeLimit: { enabled: "yes" } }).ok);
 	});
 });

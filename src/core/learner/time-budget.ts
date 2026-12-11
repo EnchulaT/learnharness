@@ -76,12 +76,11 @@ type Interval = [number, number];
 function activeIntervals(events: readonly number[]): Interval[] {
 	const sorted = [...events].sort((a, b) => a - b);
 	const raw: Interval[] = [];
-	for (let i = 0; i < sorted.length; i++) {
-		const t = sorted[i];
+	sorted.forEach((t, i) => {
 		raw.push([t, t + EVENT_MINUTES * MIN]);
 		const next = sorted[i + 1];
 		if (next !== undefined && next - t < IDLE_GAP_MINUTES * MIN) raw.push([t, next]);
-	}
+	});
 	raw.sort((a, b) => a[0] - b[0]);
 	const merged: Interval[] = [];
 	for (const iv of raw) {
@@ -124,7 +123,7 @@ export function timeBudget(
 		if (last && iv[0] - last[1] >= s.breakMinutes * MIN) block = [];
 		block.push(iv);
 	}
-	const blockEnd = block.length ? block[block.length - 1][1] : undefined;
+	const blockEnd = block.at(-1)?.[1];
 	if (blockEnd !== undefined && now - blockEnd >= s.breakMinutes * MIN) block = [];
 	const blockUsedMs = total(block);
 

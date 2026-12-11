@@ -25,6 +25,7 @@ import type {
 	GeneralSettings,
 	DictationSettings,
 	GraphSettings,
+	LearnerSettings,
 	ModelsSettings,
 	ModelSlot,
 	RoleModelOverride,
@@ -34,6 +35,7 @@ import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
 import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
 import { isDictationLanguage, isDictationEngineId, isGroqDictationModel } from "../core/dictation.ts";
 import { normalizeBaseUrl, sanitizeDictationSettings } from "../core/settings.ts";
+import { DEFAULT_TIME_LIMIT, type TimeLimitSettings } from "../core/learner/time-budget.ts";
 import { parseFileAccessSettings } from "../core/file-access.ts";
 
 /** Parsed-or-rejected — `ok: false` carries the 400's error message. */
@@ -476,6 +478,42 @@ export function parseCompactionSettingsBody(body: unknown): SettingsBodyResult<C
 	return { ok: true, settings };
 }
 
+/** learner: { timeLimit? } — the optional study limit (camino propio).
+ *  Strict write side: minutes are positive whole numbers; the warning must
+ *  fall inside a block and the daily maximum must hold at least one block
+ *  (checked against the defaults for absent fields). Replace-whole. */
+export function parseLearnerSettingsBody(body: unknown): SettingsBodyResult<LearnerSettings> {
+	const raw = asRecord(body);
+	if (!raw) return { ok: false, error: "Invalid JSON body" };
+	const settings: LearnerSettings = {};
+	if (raw.timeLimit !== undefined) {
+		const tl = asRecord(raw.timeLimit);
+		if (!tl) return { ok: false, error: "timeLimit must be an object" };
+		const limit: Partial<TimeLimitSettings> = {};
+		if (tl.enabled !== undefined) {
+			if (typeof tl.enabled !== "boolean") return { ok: false, error: "timeLimit.enabled must be true or false" };
+			limit.enabled = tl.enabled;
+		}
+		for (const key of ["blockMinutes", "breakMinutes", "dailyMinutes", "warnMinutes"] as const) {
+			const v = tl[key];
+			if (v === undefined) continue;
+			if (typeof v !== "number" || !Number.isSafeInteger(v) || v <= 0) {
+				return { ok: false, error: `timeLimit.${key} must be a positive whole number of minutes` };
+			}
+			limit[key] = v;
+		}
+		const eff = { ...DEFAULT_TIME_LIMIT, ...limit };
+		if (eff.warnMinutes >= eff.blockMinutes) {
+			return { ok: false, error: "timeLimit.warnMinutes must be shorter than blockMinutes" };
+		}
+		if (eff.dailyMinutes < eff.blockMinutes) {
+			return { ok: false, error: "timeLimit.dailyMinutes must be at least one block (blockMinutes)" };
+		}
+		settings.timeLimit = limit;
+	}
+	return { ok: true, settings };
+}
+
 /** Dictation preferences replace the whole section, like other settings. */
 export function parseDictationSettingsBody(body: unknown): SettingsBodyResult<DictationSettings> {
 	const raw = asRecord(body);
@@ -539,6 +577,7 @@ export const SETTINGS_SECTIONS = {
 	models: parseModelsSettingsBody,
 	dictation: parseDictationSettingsBody,
 	claudeCode: parseClaudeCodeSettingsBody,
+	learner: parseLearnerSettingsBody,
 } as const;
 
 export type SettingsSectionName = keyof typeof SETTINGS_SECTIONS;

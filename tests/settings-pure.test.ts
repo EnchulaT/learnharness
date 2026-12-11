@@ -25,6 +25,8 @@ import { AUTH_PROVIDER_KEYS } from "../src/core/auth-keys.ts";
 import type { AgentSettings, AuthKeyStatus, ModelsSettings } from "../src/core";
 import { resolveSettings, slotsConfigured } from "../src/core";
 import { setupStage } from "../components/setup-dialog.tsx";
+import { DEFAULT_TIME_LIMIT } from "../src/core/learner/time-budget.ts";
+import { sanitizeUserSettings } from "../src/core/settings.ts";
 
 const mocha = BUILTIN_THEMES.find((t) => t.id === "catppuccin-mocha")!;
 
@@ -471,5 +473,19 @@ describe("composeQuizMechanics (the segmented control's write)", () => {
 			assert.equal(after.tools?.research, false, "the research toggle carries verbatim");
 			assert.deepEqual(after.prompts, before.prompts, "the prompts map carries verbatim");
 		}
+	});
+});
+
+describe("learner.timeLimit resolution", () => {
+	it("no record resolves to the off-by-default limit", () => {
+		assert.deepEqual(resolveSettings(null).learner.timeLimit, DEFAULT_TIME_LIMIT);
+	});
+	it("a partial delta keeps the other defaults", () => {
+		const eff = resolveSettings({ version: 1, learner: { timeLimit: { enabled: true } } });
+		assert.deepEqual(eff.learner.timeLimit, { ...DEFAULT_TIME_LIMIT, enabled: true });
+	});
+	it("the sanitizer drops invalid stored values", () => {
+		const eff = resolveSettings(sanitizeUserSettings({ version: 1, learner: { timeLimit: { enabled: true, blockMinutes: -3 } } }));
+		assert.equal(eff.learner.timeLimit.blockMinutes, DEFAULT_TIME_LIMIT.blockMinutes);
 	});
 });
